@@ -1,4 +1,5 @@
 import 'package:app_mobile/core/extensions/extensions.dart';
+import 'package:app_mobile/features/user/shops/utils/shop_visibility.dart';
 import '../response/get_shops_response.dart';
 import '../response/get_top_shops_response.dart';
 import '../../domain/model/shop_model.dart';
@@ -8,7 +9,7 @@ extension ShopItemMapper on ShopItemResponse {
     return ShopModel(
       id: id.onNull(),
       name: name.onNull(),
-      imageUrl: imageUrl,
+      imageUrl: ShopVisibility.resolveImageUrl(imageUrl: imageUrl),
       userId: userId,
       productsCount: productsCount ?? 0,
       rating: rating?.toDouble() ?? 0.0,
@@ -74,7 +75,10 @@ extension TopShopItemMapper on TopShopItemResponse {
       id: id.onNull(),
       userId: userId,
       name: name.onNull(),
-      imageUrl: imageUrl,
+      imageUrl: ShopVisibility.resolveImageUrl(
+        imageUrl: imageUrl,
+        coverImageUrl: coverImageUrl,
+      ),
       coverImageUrl: coverImageUrl,
       isAvailable: isAvailable ?? true,
       rating: rating?.toDouble() ?? 0.0,

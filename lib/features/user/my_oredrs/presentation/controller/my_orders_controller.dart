@@ -1,5 +1,6 @@
 import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/routes/routes.dart';
+import 'package:app_mobile/core/util/guest_access.dart';
 import 'package:app_mobile/features/user/cart/presentation/controller/cart_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -44,12 +45,21 @@ class MyOrdersController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchOrders();
+    if (GuestAccess.isLoggedIn) {
+      fetchOrders();
+    }
   }
 
   // ── Orders ────────────────────────────────────────────────────────────────
 
   Future<void> fetchOrders() async {
+    if (!GuestAccess.isLoggedIn) {
+      allOrders.clear();
+      rawOrders.clear();
+      errorMessage.value = '';
+      isLoading.value = false;
+      return;
+    }
     isLoading.value = true;
     errorMessage.value = '';
     final result = await _getUserOrdersUseCase.execute();

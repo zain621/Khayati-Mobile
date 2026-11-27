@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:app_mobile/constants/di/dependency_injection.dart';
+import 'package:app_mobile/core/storage/local/app_settings_prefs.dart';
 import 'package:dartz/dartz.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -27,16 +30,24 @@ class ProviderRegisterController extends GetxController
     this._getCategoriesUseCase,
   );
 
-  // Steps — Independent + Comprehensive get a 4th agreement step
+  // Steps — all vendor roles get a 4th Vendor / Tailor Agreement step
   final RxInt currentStep = 0.obs;
 
   bool get needsVendorAgreement {
     if (selectedRole.value < 0) return false;
     final role = roleValues[selectedRole.value];
-    return role == 'independent_tailor' || role == 'comprehensive_tailor';
+    return role == 'independent_tailor' ||
+        role == 'shop_owner' ||
+        role == 'comprehensive_tailor';
   }
 
-  int get totalSteps => needsVendorAgreement ? 4 : 3;
+  /// Business → Bank → Agreement. Role is chosen on the previous screen.
+  int get totalSteps => needsVendorAgreement ? 3 : 1;
+
+  /// Field keys with validation errors (business / bank / agreement).
+  final RxSet<String> businessFieldErrors = <String>{}.obs;
+  final RxSet<String> bankFieldErrors = <String>{}.obs;
+  final RxSet<String> agreementFieldErrors = <String>{}.obs;
 
   // Step 1 state
   final RxInt selectedRole = (-1).obs;
@@ -58,7 +69,13 @@ class ProviderRegisterController extends GetxController
   final TextEditingController bioController = TextEditingController();
   final RxSet<String> selectedCategoryIds = <String>{}.obs;
 
-  // Step 4 — Vendor agreement
+  // Step 4 — Vendor agreement (Party B — same fields as website)
+  final TextEditingController agreementDateDayController =
+      TextEditingController();
+  final TextEditingController agreementDateMonthController =
+      TextEditingController();
+  final TextEditingController agreementDateYearController =
+      TextEditingController();
   final TextEditingController agreementFullNameController =
       TextEditingController();
   final TextEditingController agreementTitleController = TextEditingController();
@@ -68,9 +85,23 @@ class ProviderRegisterController extends GetxController
       TextEditingController();
   final TextEditingController agreementEidController = TextEditingController();
   final TextEditingController agreementPhoneController = TextEditingController();
+  final TextEditingController agreementEmailController = TextEditingController();
+  final TextEditingController agreementAddressController =
+      TextEditingController();
+  final TextEditingController agreementLandlineController =
+      TextEditingController();
+  final RxnString agreementCity = RxnString();
   final RxBool agreementAccepted = false.obs;
   final RxBool agreementHasSignature = false.obs;
+  /// Bumped only when clearing so the pad remounts without wiping mid-stroke.
+  final RxInt agreementSignaturePadEpoch = 0.obs;
   final Rxn<Uint8List> agreementSignatureBytes = Rxn<Uint8List>();
+
+  // Bank details
+  final RxnString selectedBankName = RxnString();
+  final TextEditingController accountHolderController = TextEditingController();
+  final TextEditingController accountNumberController = TextEditingController();
+  final TextEditingController ibanController = TextEditingController();
 
   static const String agreementVersion = 'v1-2026';
 
@@ -156,8 +187,24 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
   @override
   void onInit() {
     super.onInit();
+    _applyPreselectedRole();
     _initAnimation();
     fetchCategories();
+  }
+
+  void _applyPreselectedRole() {
+    final args = Get.arguments;
+    int? index;
+    if (args is Map && args['preselectedRole'] is int) {
+      index = args['preselectedRole'] as int;
+    } else {
+      try {
+        index = instance<AppSettingsPrefs>().getPreferredProviderRoleIndex();
+      } catch (_) {}
+    }
+    if (index != null && index >= 0 && index < roleValues.length) {
+      selectedRole.value = index;
+    }
   }
 
   void _initAnimation() {
@@ -202,29 +249,240 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
   bool get canProceed {
     switch (currentStep.value) {
       case 0:
-        return selectedRole.value >= 0;
+        return isBusinessStepValid(markErrors: false);
       case 1:
-        final roleOk = selectedRole.value >= 0;
-        final role = roleOk ? roleValues[selectedRole.value] : '';
-        final needsEmail =
-            role == 'independent_tailor' || role == 'comprehensive_tailor';
-        final emailOk = !needsEmail ||
-            RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                .hasMatch(emailController.text.trim());
-        return businessNameController.text.trim().isNotEmpty &&
-            ownerNameController.text.trim().isNotEmpty &&
-            phoneController.text.trim().isNotEmpty &&
-            emailOk &&
-            selectedCity.value != null;
+        return needsVendorAgreement
+            ? isBankStepValid(markErrors: false)
+            : true;
       case 2:
-        return selectedYears.value != null && selectedCategoryIds.isNotEmpty;
-      case 3:
-        return agreementAccepted.value &&
-            agreementHasSignature.value &&
-            agreementFullNameController.text.trim().length >= 2;
+        return isAgreementStepValid(markErrors: false);
       default:
         return false;
     }
+  }
+
+  bool _isValidEmail(String value) =>
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim());
+
+  bool _isValidPhone() {
+    final raw = phoneController.text.trim();
+    if (raw.isEmpty) return false;
+    if (PhoneValidator.isDemoInput(raw, selectedCountryCode.value)) {
+      return true;
+    }
+    return PhoneValidator.validate(raw, selectedCountryCode.value) == null;
+  }
+
+  bool isBusinessStepValid({bool markErrors = true}) {
+    final errors = <String>{};
+
+    // Previous vendor form page 1: Title, Name, Business, Phone, Email, City, Address.
+    if (agreementTitleController.text.trim().length < 2) {
+      errors.add('title');
+    }
+    if (ownerNameController.text.trim().isEmpty) {
+      errors.add('ownerName');
+    }
+    if (businessNameController.text.trim().isEmpty) {
+      errors.add('businessName');
+    }
+    if (!_isValidPhone()) {
+      errors.add('phone');
+    }
+    final email = emailController.text.trim();
+    if (email.isEmpty || !_isValidEmail(email)) {
+      errors.add('email');
+    }
+    if (selectedCity.value == null || selectedCity.value!.trim().isEmpty) {
+      errors.add('city');
+    }
+    if (addressController.text.trim().length < 5) {
+      errors.add('address');
+    }
+
+    if (markErrors) {
+      businessFieldErrors
+        ..clear()
+        ..addAll(errors);
+      businessFieldErrors.refresh();
+    }
+    return errors.isEmpty;
+  }
+
+  bool isBankStepValid({bool markErrors = true}) {
+    final errors = <String>{};
+    if ((selectedBankName.value ?? '').trim().isEmpty) {
+      errors.add('bankName');
+    }
+    if (accountHolderController.text.trim().length < 2) {
+      errors.add('accountHolder');
+    }
+    if (accountNumberController.text.trim().length < 4) {
+      errors.add('accountNumber');
+    }
+    final iban =
+        ibanController.text.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
+    // Required — same as website (UAE IBAN = AE + 21 digits).
+    if (iban.isEmpty || !RegExp(r'^AE[0-9]{21}$').hasMatch(iban)) {
+      errors.add('iban');
+    }
+    if (markErrors) {
+      bankFieldErrors
+        ..clear()
+        ..addAll(errors);
+      bankFieldErrors.refresh();
+    }
+    return errors.isEmpty;
+  }
+
+  bool isAgreementStepValid({bool markErrors = true}) {
+    final errors = <String>{};
+    if (agreementLicenceController.text.trim().length < 2) {
+      errors.add('licence');
+    }
+    if (agreementEidController.text.trim().length < 5) {
+      errors.add('eid');
+    }
+    final landlineDigits = agreementLandlineController.text
+        .trim()
+        .replaceAll(RegExp(r'\D'), '');
+    // Optional — but if filled, must be exactly 10 digits.
+    if (landlineDigits.isNotEmpty && landlineDigits.length != 10) {
+      errors.add('landline');
+    }
+    if (!agreementHasSignature.value ||
+        agreementSignatureBytes.value == null) {
+      errors.add('signature');
+    }
+    if (!agreementAccepted.value) {
+      errors.add('accepted');
+    }
+    if (markErrors) {
+      agreementFieldErrors
+        ..clear()
+        ..addAll(errors);
+      agreementFieldErrors.refresh();
+    }
+    return errors.isEmpty;
+  }
+
+  String? firstBusinessErrorMessage() {
+    if (businessFieldErrors.contains('title')) {
+      return 'Please enter your title';
+    }
+    if (businessFieldErrors.contains('ownerName')) {
+      return ManagerStrings.providerErrorOwnerName;
+    }
+    if (businessFieldErrors.contains('businessName')) {
+      return ManagerStrings.providerErrorBusinessName;
+    }
+    if (businessFieldErrors.contains('phone')) {
+      return 'Enter a valid 9-digit mobile number';
+    }
+    if (businessFieldErrors.contains('email')) {
+      return 'Please enter a valid email address';
+    }
+    if (businessFieldErrors.contains('city')) {
+      return ManagerStrings.providerErrorCity;
+    }
+    if (businessFieldErrors.contains('address')) {
+      return 'Please enter a detailed address (min 5 characters)';
+    }
+    return null;
+  }
+
+  String? firstBankErrorMessage() {
+    if (bankFieldErrors.contains('bankName')) {
+      return 'Please select your bank';
+    }
+    if (bankFieldErrors.contains('accountHolder')) {
+      return 'Enter account holder name';
+    }
+    if (bankFieldErrors.contains('accountNumber')) {
+      return 'Enter account number';
+    }
+    if (bankFieldErrors.contains('iban')) {
+      return 'Enter a valid UAE IBAN (AE + 21 digits)';
+    }
+    return null;
+  }
+
+  String? firstAgreementErrorMessage() {
+    if (agreementFieldErrors.contains('licence')) {
+      return 'Please enter licence number';
+    }
+    if (agreementFieldErrors.contains('eid')) {
+      return 'Please enter EID / Passport (min 5 characters)';
+    }
+    if (agreementFieldErrors.contains('landline')) {
+      return 'Landline must be exactly 10 digits';
+    }
+    if (agreementFieldErrors.contains('signature')) {
+      return 'Please draw your signature';
+    }
+    if (agreementFieldErrors.contains('accepted')) {
+      return 'Please accept the agreement to continue';
+    }
+    return null;
+  }
+
+  void _syncAgreementFromPage1() {
+    final now = DateTime.now();
+    if (agreementDateDayController.text.trim().isEmpty) {
+      agreementDateDayController.text =
+          now.day.toString().padLeft(2, '0');
+    }
+    if (agreementDateMonthController.text.trim().isEmpty) {
+      agreementDateMonthController.text =
+          now.month.toString().padLeft(2, '0');
+    }
+    if (agreementDateYearController.text.trim().isEmpty) {
+      agreementDateYearController.text = now.year.toString();
+    }
+    agreementFullNameController.text = ownerNameController.text.trim();
+    agreementTradeNameController.text = businessNameController.text.trim();
+    agreementPhoneController.text = phoneController.text.trim();
+    agreementEmailController.text = emailController.text.trim();
+    agreementCity.value = selectedCity.value;
+    agreementAddressController.text = addressController.text.trim();
+  }
+
+  void resetRegistrationForm() {
+    currentStep.value = 0;
+    businessNameController.clear();
+    ownerNameController.clear();
+    phoneController.clear();
+    emailController.clear();
+    addressController.clear();
+    locationController.clear();
+    selectedCity.value = null;
+    latitude.value = '0';
+    longitude.value = '0';
+    agreementDateDayController.clear();
+    agreementDateMonthController.clear();
+    agreementDateYearController.clear();
+    agreementFullNameController.clear();
+    agreementTitleController.clear();
+    agreementTradeNameController.clear();
+    agreementLicenceController.clear();
+    agreementEidController.clear();
+    agreementPhoneController.clear();
+    agreementEmailController.clear();
+    agreementAddressController.clear();
+    agreementLandlineController.clear();
+    agreementCity.value = null;
+    agreementAccepted.value = false;
+    clearAgreementSignature();
+    selectedBankName.value = null;
+    accountHolderController.clear();
+    accountNumberController.clear();
+    ibanController.clear();
+    businessFieldErrors.clear();
+    bankFieldErrors.clear();
+    agreementFieldErrors.clear();
+    selectedCategoryIds.clear();
+    selectedYears.value = null;
+    bioController.clear();
   }
 
   void showAgreementRequiredDialog() {
@@ -247,37 +505,64 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
   void setAgreementSignatureBytes(Uint8List? bytes) {
     agreementSignatureBytes.value = bytes;
     agreementHasSignature.value = bytes != null && bytes.isNotEmpty;
+    if (agreementHasSignature.value) {
+      agreementFieldErrors.remove('signature');
+      agreementFieldErrors.refresh();
+    }
   }
 
   void clearAgreementSignature() {
     agreementSignatureBytes.value = null;
     agreementHasSignature.value = false;
+    agreementSignaturePadEpoch.value++;
   }
 
   void nextStep() {
-    if (currentStep.value < totalSteps - 1) {
-      if (currentStep.value == 2 && needsVendorAgreement) {
-        // Prefill agreement fields when entering step 4
-        if (agreementFullNameController.text.isEmpty) {
-          agreementFullNameController.text = ownerNameController.text;
-        }
-        if (agreementTradeNameController.text.isEmpty) {
-          agreementTradeNameController.text = businessNameController.text;
-        }
-        if (agreementPhoneController.text.isEmpty) {
-          agreementPhoneController.text = phoneController.text;
-        }
-      }
-      animController.reset();
-      currentStep.value++;
-      animController.forward();
-    } else {
-      if (needsVendorAgreement && !canProceed) {
-        showAgreementRequiredDialog();
+    if (selectedRole.value < 0) {
+      AppSnackbar.error(ManagerStrings.providerErrorSelectRole);
+      return;
+    }
+
+    if (currentStep.value == 0) {
+      // Field highlights only — no snackbar toast.
+      if (!isBusinessStepValid(markErrors: true)) {
         return;
       }
-      submitProviderRegister();
+      businessFieldErrors.clear();
+      _syncAgreementFromPage1();
+      if (currentStep.value < totalSteps - 1) {
+        animController.reset();
+        currentStep.value++;
+        animController.forward();
+      }
+      return;
     }
+
+    if (currentStep.value == 1 && needsVendorAgreement) {
+      if (!isBankStepValid(markErrors: true)) {
+        return;
+      }
+      bankFieldErrors.clear();
+      _syncAgreementFromPage1();
+      if (currentStep.value < totalSteps - 1) {
+        animController.reset();
+        currentStep.value++;
+        animController.forward();
+      }
+      return;
+    }
+
+    if (currentStep.value == 2 ||
+        (currentStep.value == 1 && !needsVendorAgreement)) {
+      if (needsVendorAgreement && !isAgreementStepValid(markErrors: true)) {
+        return;
+      }
+      agreementFieldErrors.clear();
+      submitProviderRegister();
+      return;
+    }
+
+    submitProviderRegister();
   }
 
   void previousStep() {
@@ -297,14 +582,56 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
   // ──────────────────────────────────────────────
   // Map Picker
   // ──────────────────────────────────────────────
+  static const String _googleMapsGeocodeKey =
+      'AIzaSyCvseW5w3kbwOJ_tRUi1mDHLMnB1MjGYzE';
+
+  /// Geocode the typed address (+ city) so the map opens near what the user entered.
+  Future<LatLng?> _geocodeAddressHint() async {
+    final address = addressController.text.trim();
+    final city = (selectedCity.value ?? '').trim();
+    if (address.isEmpty && city.isEmpty) return null;
+
+    final query = [
+      if (address.isNotEmpty) address,
+      if (city.isNotEmpty) city,
+      'UAE',
+    ].join(', ');
+
+    try {
+      final dio = Dio();
+      final response = await dio.get<Map<String, dynamic>>(
+        'https://maps.googleapis.com/maps/api/geocode/json',
+        queryParameters: {
+          'address': query,
+          'key': _googleMapsGeocodeKey,
+          'region': 'ae',
+        },
+      );
+      final results = response.data?['results'];
+      if (results is List && results.isNotEmpty) {
+        final loc = results.first['geometry']?['location'];
+        final lat = (loc?['lat'] as num?)?.toDouble();
+        final lng = (loc?['lng'] as num?)?.toDouble();
+        if (lat != null && lng != null) {
+          return LatLng(lat, lng);
+        }
+      }
+    } catch (_) {
+      // Fall back to previous pin / default UAE center.
+    }
+    return null;
+  }
+
   Future<void> openMapPicker(BuildContext context) async {
-    // If a location was already selected, open the map at that position.
+    // Prefer already-picked pin; else geocode address box; else Abu Dhabi default.
     LatLng? initial;
     if (latitude.value != '0' && longitude.value != '0') {
       initial = LatLng(
         double.tryParse(latitude.value) ?? 24.4539,
         double.tryParse(longitude.value) ?? 54.3773,
       );
+    } else {
+      initial = await _geocodeAddressHint();
     }
 
     final result = await MapLocationPicker.show(
@@ -319,6 +646,11 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
       latitude.value = result.latitude.toString();
       longitude.value = result.longitude.toString();
       locationController.text = ManagerStrings.mapPickerLocationSelected;
+      businessFieldErrors.remove('location');
+      businessFieldErrors.refresh();
+      // Force Obx rebuild so the location field shows selected state.
+      latitude.refresh();
+      longitude.refresh();
     }
   }
 
@@ -331,6 +663,8 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
     } else {
       selectedCategoryIds.add(categoryId);
     }
+    // Ensure Obx listeners rebuild chip highlight after Set mutation.
+    selectedCategoryIds.refresh();
   }
 
   // ──────────────────────────────────────────────
@@ -339,76 +673,27 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
   Future<void> submitProviderRegister() async {
     // Validate all steps
     if (selectedRole.value < 0) {
-      AppSnackbar.warning(
+      AppSnackbar.error(
         ManagerStrings.providerErrorSelectRole,
       );
       return;
     }
-    if (businessNameController.text.trim().isEmpty) {
-      AppSnackbar.warning(
-        ManagerStrings.providerErrorBusinessName,
-      );
-      return;
-    }
-    if (ownerNameController.text.trim().isEmpty) {
-      AppSnackbar.warning(
-        ManagerStrings.providerErrorOwnerName,
-      );
-      return;
-    }
-    if (phoneController.text.trim().isEmpty) {
-      AppSnackbar.warning(
-        ManagerStrings.providerErrorPhone,
-      );
-      return;
-    }
     final role = roleValues[selectedRole.value];
-    final needsAgreement =
-        role == 'independent_tailor' || role == 'comprehensive_tailor';
-    if (needsAgreement) {
-      final email = emailController.text.trim();
-      if (email.isEmpty ||
-          !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-        AppSnackbar.warning('Please enter a valid email address');
-        return;
-      }
-    }
-    if (selectedCity.value == null) {
-      AppSnackbar.warning(
-        ManagerStrings.providerErrorCity,
-      );
-      return;
-    }
-    if (selectedYears.value == null) {
-      AppSnackbar.warning(
-        ManagerStrings.providerErrorYears,
-      );
-      return;
-    }
-    if (selectedCategoryIds.isEmpty) {
-      AppSnackbar.warning(
-        ManagerStrings.providerErrorCategories,
-      );
+    // All vendor roles (including boutique/shop_owner) require email + agreement.
+    final needsAgreement = needsVendorAgreement;
+    if (!isBusinessStepValid(markErrors: true)) {
+      currentStep.value = 0;
       return;
     }
 
     if (needsAgreement) {
-      final phoneDigits =
-          agreementPhoneController.text.replaceAll(RegExp(r'\D'), '');
-      final missing =
-          agreementFullNameController.text.trim().length < 2 ||
-              agreementTitleController.text.trim().length < 2 ||
-              agreementTradeNameController.text.trim().length < 2 ||
-              agreementLicenceController.text.trim().length < 2 ||
-              agreementEidController.text.trim().length < 5 ||
-              phoneDigits.length < 8 ||
-              phoneDigits.length > 15 ||
-              !agreementAccepted.value ||
-              !agreementHasSignature.value ||
-              agreementSignatureBytes.value == null;
-      if (missing) {
-        showAgreementRequiredDialog();
-        currentStep.value = 3;
+      if (!isBankStepValid(markErrors: true)) {
+        currentStep.value = 1;
+        return;
+      }
+      _syncAgreementFromPage1();
+      if (!isAgreementStepValid(markErrors: true)) {
+        currentStep.value = 2;
         return;
       }
     }
@@ -421,39 +706,58 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
       signatureDataUrl = 'data:image/png;base64,$b64';
     }
 
+    final owner = ownerNameController.text.trim();
+    final tradeName = businessNameController.text.trim();
+    final applicantEmail = emailController.text.trim().toLowerCase();
+    final cityValue = (selectedCity.value ?? '').trim();
+    final addressValue = addressController.text.trim();
+
     final request = ProviderRegisterRequest(
       role: role,
-      businessName: businessNameController.text.trim(),
-      ownerName: ownerNameController.text.trim(),
+      businessName: tradeName.isNotEmpty ? tradeName : owner,
+      ownerName: owner,
       phone: PhoneValidator.toE164(
         phoneController.text,
         selectedCountryCode.value,
       ),
-      email: needsAgreement ? emailController.text.trim().toLowerCase() : null,
-      city: selectedCity.value!,
+      email: needsAgreement ? applicantEmail : null,
+      city: cityValue,
       latitude: latitude.value,
       longitude: longitude.value,
-      detailedAddress: addressController.text.trim(),
-      yearsOfExperience: yearsMapping[selectedYears.value] ?? '1',
-      bio: bioController.text.trim().isEmpty
-          ? 'Tailor applying via Khayati mobile app.'
-          : bioController.text.trim(),
-      categoryIds: selectedCategoryIds.toList(),
-      agreementSignerName: needsAgreement
-          ? agreementFullNameController.text.trim()
-          : null,
+      detailedAddress: addressValue,
+      // Experience / specialties step removed — API still expects these fields.
+      yearsOfExperience: '0',
+      bio: 'Tailor applying via Khayati platform.',
+      categoryIds: <String>[],
+      agreementSignerName: needsAgreement ? owner : null,
       agreementSignatureDataUrl: signatureDataUrl,
       agreementVersion: needsAgreement ? agreementVersion : null,
       agreementPayload: needsAgreement
           ? {
-              'fullName': agreementFullNameController.text.trim(),
+              'dateDay': agreementDateDayController.text.trim(),
+              'dateMonth': agreementDateMonthController.text.trim(),
+              'dateYear': agreementDateYearController.text.trim(),
+              'fullName': owner,
               'title': agreementTitleController.text.trim(),
-              'tradeName': agreementTradeNameController.text.trim(),
+              'tradeName': tradeName.isNotEmpty ? tradeName : owner,
               'licenceNo': agreementLicenceController.text.trim(),
               'eidPassport': agreementEidController.text.trim(),
-              'phone': agreementPhoneController.text.trim(),
+              'phone': PhoneValidator.toE164(
+                phoneController.text,
+                selectedCountryCode.value,
+              ),
+              'email': applicantEmail,
+              'city': cityValue,
+              'address': addressValue,
+              'landline': agreementLandlineController.text.trim(),
+              'bankName': (selectedBankName.value ?? '').trim(),
+              'accountHolderName': accountHolderController.text.trim(),
+              'accountNumber': accountNumberController.text.trim(),
+              'iban': ibanController.text
+                  .trim()
+                  .replaceAll(RegExp(r'\s+'), '')
+                  .toUpperCase(),
               'accepted': true,
-              'platform': 'Khayati.ae',
               'partyA': {
                 'entity': 'HAMAD ALADAWI SERVICES BROKERAGE',
                 'brand': 'Khayati | خيّاطي',
@@ -475,6 +779,7 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
         AppSnackbar.success(
           ManagerStrings.providerRegisterSuccess,
         );
+        resetRegistrationForm();
         Get.offNamed(Routes.providerRegisterSuccess);
       },
     );
@@ -492,12 +797,21 @@ Party A: HAMAD ALADAWI SERVICES BROKERAGE — Khayati | خيّاطي — Licence
     addressController.dispose();
     locationController.dispose();
     bioController.dispose();
+    agreementDateDayController.dispose();
+    agreementDateMonthController.dispose();
+    agreementDateYearController.dispose();
     agreementFullNameController.dispose();
     agreementTitleController.dispose();
     agreementTradeNameController.dispose();
     agreementLicenceController.dispose();
     agreementEidController.dispose();
     agreementPhoneController.dispose();
+    agreementEmailController.dispose();
+    agreementAddressController.dispose();
+    agreementLandlineController.dispose();
+    accountHolderController.dispose();
+    accountNumberController.dispose();
+    ibanController.dispose();
     super.onClose();
   }
 }

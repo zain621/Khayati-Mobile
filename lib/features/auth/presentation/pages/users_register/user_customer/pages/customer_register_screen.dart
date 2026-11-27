@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:app_mobile/core/resources/manager_font_size.dart';
+import 'package:app_mobile/core/resources/manager_radius.dart';
 import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/resources/manager_styles.dart';
 import 'package:app_mobile/core/routes/routes.dart';
@@ -7,6 +10,7 @@ import 'package:app_mobile/features/auth/presentation/widgets/auth_footer_row.da
 import 'package:app_mobile/features/auth/presentation/widgets/custom_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../../../../core/resources/manager_width.dart';
 import '../../../../../../../core/widgets/base_auth_scaffold.dart';
 import '../../../../../../../core/widgets/language_switcher_button.dart';
@@ -126,6 +130,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen>
   @override
   Widget build(BuildContext context) {
     final registerController = Get.find<CustomerRegisterController>();
+    // Customers: English + Arabic only (no Urdu).
     return BaseAuthScaffold(
       showLanguageSwitcher: true,
       languageMode: LanguageSwitcherMode.visitor,
@@ -136,7 +141,9 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen>
             SizedBox(height: ManagerHeight.h52),
 
             /// Back Button
-            const AuthBackButton(),
+            const AuthBackButton(
+              fallbackRoute: Routes.welcomeScreen,
+            ),
 
             SizedBox(height: ManagerHeight.h40),
 
@@ -184,6 +191,101 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen>
                 position: _slideFields,
                 child: Column(
                   children: [
+                    /// Profile photo (optional — user uploads their own)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        ManagerStrings.registerPhotoLabel,
+                        style: getMediumTextStyle(
+                          fontSize: ManagerFontSize.s13,
+                          color: ManagerColors.black,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: ManagerHeight.h10),
+                    Center(
+                      child: GestureDetector(
+                        onTap: () => _showPhotoPicker(context, registerController),
+                        child: Stack(
+                          alignment: Alignment.bottomRight,
+                          children: [
+                            Obx(() {
+                              final File? image =
+                                  registerController.selectedImage.value;
+                              return Container(
+                                width: ManagerWidth.w88,
+                                height: ManagerWidth.w88,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: ManagerColors.primaryColor
+                                      .withOpacity(0.08),
+                                  border: Border.all(
+                                    color: ManagerColors.primaryColor
+                                        .withOpacity(0.25),
+                                    width: 1.5,
+                                  ),
+                                  image: image != null
+                                      ? DecorationImage(
+                                          image: FileImage(image),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : null,
+                                ),
+                                child: image == null
+                                    ? Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.add_a_photo_outlined,
+                                            color: ManagerColors.primaryColor,
+                                            size: ManagerWidth.w28,
+                                          ),
+                                          SizedBox(height: ManagerHeight.h4),
+                                          Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: ManagerWidth.w8,
+                                            ),
+                                            child: Text(
+                                              ManagerStrings.registerPhotoHint,
+                                              textAlign: TextAlign.center,
+                                              style: getRegularTextStyle(
+                                                fontSize: ManagerFontSize.s10,
+                                                color: ManagerColors
+                                                    .greyWhiteColor,
+                                              ),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : null,
+                              );
+                            }),
+                            Container(
+                              width: ManagerWidth.w28,
+                              height: ManagerWidth.w28,
+                              decoration: BoxDecoration(
+                                color: ManagerColors.primaryColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: ManagerColors.white,
+                                  width: 2,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.camera_alt_rounded,
+                                color: ManagerColors.white,
+                                size: ManagerWidth.w14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: ManagerHeight.h24),
+
                     /// Full Name Field
                     CustomTextField(
                       label: ManagerStrings.registerFullNameLabel,
@@ -247,6 +349,80 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen>
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _showPhotoPicker(
+    BuildContext context,
+    CustomerRegisterController controller,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: ManagerColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ManagerRadius.r20),
+        ),
+      ),
+      builder: (_) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              ManagerWidth.w16,
+              ManagerHeight.h20,
+              ManagerWidth.w16,
+              ManagerHeight.h16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  ManagerStrings.updateUserProfileImagePickerTitle,
+                  style: getBoldTextStyle(
+                    fontSize: ManagerFontSize.s16,
+                    color: ManagerColors.black,
+                  ),
+                ),
+                SizedBox(height: ManagerHeight.h16),
+                ListTile(
+                  leading: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: ManagerColors.primaryColor,
+                  ),
+                  title: Text(ManagerStrings.updateUserProfileImageCamera),
+                  onTap: () {
+                    Navigator.pop(context);
+                    controller.pickImage(ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_library_rounded,
+                    color: ManagerColors.primaryColor,
+                  ),
+                  title: Text(ManagerStrings.updateUserProfileImageGallery),
+                  onTap: () {
+                    Navigator.pop(context);
+                    controller.pickImage(ImageSource.gallery);
+                  },
+                ),
+                if (controller.selectedImage.value != null)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.redAccent,
+                    ),
+                    title: Text(ManagerStrings.updateUserProfileImageCancel),
+                    onTap: () {
+                      Navigator.pop(context);
+                      controller.clearSelectedImage();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

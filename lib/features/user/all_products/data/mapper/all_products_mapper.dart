@@ -34,6 +34,8 @@ extension ProductItemMapper on ProductItemResponse {
       isAvailable: isAvailable ?? true,
       categoryId: categoryId ?? '',
       categoryName: categoryName ?? '',
+      clothingTypeId: clothingTypeId,
+      clothingTypeName: clothingTypeName,
       status: status ?? '',
     );
   }

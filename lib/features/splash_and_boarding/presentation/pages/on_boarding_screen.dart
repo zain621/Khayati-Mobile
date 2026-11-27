@@ -85,14 +85,14 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
   Future<void> _onStartPressed() async {
     await instance<AppSettingsPrefs>().setOutBoardingScreenViewed();
     if (mounted) {
-      Navigator.pushReplacementNamed(context, Routes.authRoleSelection);
+      Navigator.pushReplacementNamed(context, Routes.welcomeScreen);
     }
   }
 
   Future<void> _onLoginPressed() async {
     await instance<AppSettingsPrefs>().setOutBoardingScreenViewed();
     if (mounted) {
-      Navigator.pushReplacementNamed(context, Routes.authRoleSelection);
+      Navigator.pushReplacementNamed(context, Routes.welcomeScreen);
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:app_mobile/core/resources/manager_colors.dart';
@@ -15,7 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 /// Shown after a successful logout.
-/// Full auth texture background + premium dialog:
+/// Splash-style dark background + premium dialog:
 /// Login again  |  Close app
 class LoggedOutScreen extends StatefulWidget {
   const LoggedOutScreen({super.key});
@@ -54,13 +55,22 @@ class _LoggedOutScreenState extends State<LoggedOutScreen>
     super.dispose();
   }
 
+  /// Fully terminates the process so the app does not stay in the background.
+  void _closeAppFully() {
+    SystemNavigator.pop();
+    // Ensure the process exits on platforms where pop only backgrounds the app.
+    Future.delayed(const Duration(milliseconds: 120), () {
+      exit(0);
+    });
+  }
+
   Future<void> _showExitDialog() async {
     _dialogShown = true;
     await showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,
       barrierLabel: 'logged-out',
-      barrierColor: Colors.black.withOpacity(0.35),
+      barrierColor: Colors.black.withOpacity(0.45),
       transitionDuration: const Duration(milliseconds: 380),
       pageBuilder: (context, anim, secondary) {
         return const SizedBox.shrink();
@@ -88,7 +98,7 @@ class _LoggedOutScreenState extends State<LoggedOutScreen>
                     onCloseApp: () {
                       _actionChosen = true;
                       Navigator.of(context).pop();
-                      SystemNavigator.pop();
+                      _closeAppFully();
                     },
                   ),
                 ),
@@ -111,27 +121,29 @@ class _LoggedOutScreenState extends State<LoggedOutScreen>
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: SystemUiOverlayStyle.light,
       child: PopScope(
         canPop: false,
         child: Scaffold(
+          backgroundColor: ManagerColors.primaryColor,
           body: FadeTransition(
             opacity: _bgFade,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 Image.asset(
-                  ManagerImages.backgroundAuth,
+                  ManagerImages.splashBackground,
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
+                  alignment: Alignment.center,
                 ),
                 Container(
-                  color: ManagerColors.white.withOpacity(0.55),
+                  color: ManagerColors.primaryColor.withOpacity(0.55),
                 ),
                 Center(
                   child: Opacity(
-                    opacity: 0.35,
+                    opacity: 0.55,
                     child: CustomSvgImage(
                       path: ManagerImages.logo,
                       height: ManagerHeight.h100,

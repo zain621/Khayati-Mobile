@@ -9,10 +9,10 @@ import 'package:get/get.dart';
 
 /// Which languages the switcher offers.
 enum LanguageSwitcherMode {
-  /// English + Arabic (tailors / default auth)
+  /// English + Arabic + Urdu (partner providers / tailors / shops)
   tailor,
 
-  /// English + Arabic + Urdu (visitors / customers)
+  /// English + Arabic only (visitors / customers — no Urdu)
   visitor,
 }
 
@@ -24,15 +24,19 @@ class LanguageSwitcherButton extends StatelessWidget {
   const LanguageSwitcherButton({
     super.key,
     this.foregroundColor,
-    this.mode = LanguageSwitcherMode.tailor,
+    // Default customer-safe: EN + AR only.
+    this.mode = LanguageSwitcherMode.visitor,
   });
 
+  /// Customer → English, Arabic only.
+  /// Tailor → English, Arabic, Urdu.
   List<(String code, String label)> get _options {
     final list = <(String, String)>[
       (Constants.english, Constants.englishName),
       (Constants.arabic, Constants.arabicName),
     ];
-    if (mode == LanguageSwitcherMode.visitor) {
+    // Urdu ONLY for tailor / partner service providers.
+    if (mode == LanguageSwitcherMode.tailor) {
       list.add((Constants.urdu, Constants.urduName));
     }
     return list;
@@ -47,11 +51,22 @@ class LanguageSwitcherButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = foregroundColor ?? ManagerColors.primaryColor;
-    final current =
+    var current =
         EasyLocalization.of(context)?.currentLocale?.languageCode ??
             Constants.english;
-    final currentLabel = _labelFor(current);
     final options = _options;
+    final allowedCodes = options.map((e) => e.$1).toSet();
+
+    // Customers (visitor mode) must never show/select Urdu.
+    if (!allowedCodes.contains(current)) {
+      current = Constants.english;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!Get.isRegistered<LocaleController>()) return;
+        Get.find<LocaleController>().changeLanguage(Constants.english);
+      });
+    }
+
+    final currentLabel = _labelFor(current);
 
     return PopupMenuButton<String>(
       tooltip: 'Language',
@@ -63,6 +78,9 @@ class LanguageSwitcherButton extends StatelessWidget {
       elevation: 8,
       onSelected: (code) {
         if (!Get.isRegistered<LocaleController>()) return;
+        if (mode == LanguageSwitcherMode.visitor && code == Constants.urdu) {
+          return;
+        }
         Get.find<LocaleController>().changeLanguage(code);
       },
       itemBuilder: (context) => [

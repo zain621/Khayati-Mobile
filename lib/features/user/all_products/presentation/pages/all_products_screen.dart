@@ -74,6 +74,9 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
           // ── Search bar ────────────────────────────────────────────────
           _buildSearchBar(),
           SizedBox(height: ManagerHeight.h10),
+          // ── Category + Type dropdowns ─────────────────────────────────
+          _buildFilterDropdowns(),
+          SizedBox(height: ManagerHeight.h10),
           // ── Product count chip ────────────────────────────────────────
           Obx(() => _buildCountChip()),
           SizedBox(height: ManagerHeight.h8),
@@ -151,6 +154,65 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildFilterDropdowns() {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: ManagerWidth.w16),
+      child: Obx(() {
+        final categoryValue = _controller.selectedCategoryId.value;
+        final typeValue = _controller.selectedTypeId.value;
+        final types = _controller.typesForSelectedCategory;
+        final typeEnabled =
+            categoryValue != AllProductsController.allId && types.isNotEmpty;
+
+        return Row(
+          children: [
+            Expanded(
+              child: _FilterDropdown(
+                label: ManagerStrings.allProductsCategory,
+                value: categoryValue,
+                enabled: true,
+                items: [
+                  DropdownMenuItem(
+                    value: AllProductsController.allId,
+                    child: Text(ManagerStrings.allProductsAllCategories),
+                  ),
+                  ..._controller.categories.map(
+                    (c) => DropdownMenuItem(
+                      value: c.id,
+                      child: Text(c.label),
+                    ),
+                  ),
+                ],
+                onChanged: _controller.selectCategory,
+              ),
+            ),
+            SizedBox(width: ManagerWidth.w10),
+            Expanded(
+              child: _FilterDropdown(
+                label: ManagerStrings.allProductsType,
+                value: typeEnabled ? typeValue : AllProductsController.allId,
+                enabled: typeEnabled,
+                items: [
+                  DropdownMenuItem(
+                    value: AllProductsController.allId,
+                    child: Text(ManagerStrings.allProductsAllTypes),
+                  ),
+                  ...types.map(
+                    (t) => DropdownMenuItem(
+                      value: t.id,
+                      child: Text(t.label),
+                    ),
+                  ),
+                ],
+                onChanged: typeEnabled ? _controller.selectType : null,
+              ),
+            ),
+          ],
+        );
+      }),
     );
   }
 
@@ -246,6 +308,69 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _FilterDropdown extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool enabled;
+  final List<DropdownMenuItem<String>> items;
+  final ValueChanged<String?>? onChanged;
+
+  const _FilterDropdown({
+    required this.label,
+    required this.value,
+    required this.enabled,
+    required this.items,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: getMediumTextStyle(
+            fontSize: ManagerFontSize.s11,
+            color: ManagerColors.greyWhiteColor,
+          ),
+        ),
+        SizedBox(height: ManagerHeight.h6),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: ManagerWidth.w10),
+          decoration: BoxDecoration(
+            color: enabled
+                ? ManagerColors.backgroundTabBar
+                : ManagerColors.backgroundTabBar.withOpacity(0.6),
+            borderRadius: BorderRadius.circular(ManagerRadius.r12),
+            border: Border.all(
+              color: ManagerColors.greyWhiteColor.withOpacity(0.25),
+            ),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: items.any((item) => item.value == value)
+                  ? value
+                  : AllProductsController.allId,
+              items: items,
+              onChanged: enabled ? onChanged : null,
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: ManagerColors.greyWhiteColor,
+              ),
+              style: getMediumTextStyle(
+                fontSize: ManagerFontSize.s13,
+                color: ManagerColors.black,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

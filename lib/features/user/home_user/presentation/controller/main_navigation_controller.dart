@@ -13,14 +13,15 @@ class NavIndex {
 class MainNavigationController extends GetxController {
   final currentIndex = NavIndex.home.obs;
 
-  void onItemTapped(int index) {
+  Future<void> onItemTapped(int index) async {
     if (currentIndex.value == index) return;
+
+    // Guests may open Orders/Messages tabs — those screens show a soft
+    // sign-in prompt instead of firing auth APIs / error toasts.
     currentIndex.value = index;
   }
 
-  void goToTab(int index) {
-    onItemTapped(index);
-  }
+  Future<void> goToTab(int index) => onItemTapped(index);
 
   void goToHome() => goToTab(NavIndex.home);
 

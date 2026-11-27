@@ -1,3 +1,4 @@
+import 'package:app_mobile/features/user/shops/utils/women_wear_visibility.dart';
 import 'package:get/get.dart';
 import '../../../../../constants/di/dependency_injection.dart';
 import '../../../../../core/error_handler/failure.dart';
@@ -40,7 +41,7 @@ class ShopDetailsController extends GetxController {
         },
         (ShopDetailsModel data) {
           errorMessage.value = '';
-          shop.value = data;
+          shop.value = _filterWomenWearOnly(data);
         },
       );
     } finally {
@@ -57,6 +58,46 @@ class ShopDetailsController extends GetxController {
     final catIdx = idx - 1;
     if (catIdx >= shopData.categories.length) return shopData.products;
     return shopData.categories[catIdx].products;
+  }
+
+  /// Hide men's articles (kandura/bisht/…) — ladies/girls abayas only.
+  ShopDetailsModel _filterWomenWearOnly(ShopDetailsModel data) {
+    bool keep(ShopProductModel p) => WomenWearVisibility.isVisible(
+          name: p.name,
+          categoryName: p.categoryName,
+        );
+
+    final products = data.products.where(keep).toList();
+    final categories = data.categories
+        .map(
+          (c) => ShopCategoryModel(
+            id: c.id,
+            name: c.name,
+            productsCount: c.products.where(keep).length,
+            products: c.products.where(keep).toList(),
+          ),
+        )
+        .where((c) => c.products.isNotEmpty)
+        .toList();
+
+    return ShopDetailsModel(
+      id: data.id,
+      tailorUserId: data.tailorUserId,
+      name: data.name,
+      imageUrl: data.imageUrl,
+      coverImageUrl: data.coverImageUrl,
+      isOpen: data.isOpen,
+      rating: data.rating,
+      ratersCount: data.ratersCount,
+      completedOrdersCount: data.completedOrdersCount,
+      productsCount: products.length,
+      bio: data.bio,
+      specializations: data.specializations,
+      address: data.address,
+      categories: categories,
+      products: products,
+      createdAt: data.createdAt,
+    );
   }
 
   Future<void> startChat() async {

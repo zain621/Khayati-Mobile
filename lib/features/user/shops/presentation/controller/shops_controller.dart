@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
+import 'package:app_mobile/features/user/shops/utils/shop_visibility.dart';
 import '../../domain/model/shop_model.dart';
 import '../../domain/use_case/get_shops_use_case.dart';
 import '../../domain/use_case/get_top_shops_use_case.dart';
@@ -35,7 +36,11 @@ class ShopsController extends GetxController {
     result.fold(
       (failure) => AppSnackbar.error(failure.message),
       (data) {
-        shops.assignAll(data.items);
+        shops.assignAll(
+          data.items
+              .where((s) => ShopVisibility.isVisibleShopName(s.name))
+              .toList(),
+        );
         ads.assignAll(data.ads);
         total.value = data.total;
       },
@@ -52,7 +57,11 @@ class ShopsController extends GetxController {
     result.fold(
       (failure) => AppSnackbar.error(failure.message),
       (data) {
-        topShops.assignAll(data.items);
+        topShops.assignAll(
+          data.items
+              .where((s) => ShopVisibility.isVisibleShopName(s.name))
+              .toList(),
+        );
       },
     );
 

@@ -13,6 +13,8 @@ abstract class AllProductsRepository {
     required int page,
     required int perPage,
     String? shopSearch,
+    String? categoryId,
+    String? clothingTypeId,
   });
 }
 
@@ -27,6 +29,8 @@ class AllProductsRepositoryImplement implements AllProductsRepository {
     required int page,
     required int perPage,
     String? shopSearch,
+    String? categoryId,
+    String? clothingTypeId,
   }) async {
     if (await _networkInfo.isConnected) {
       try {
@@ -34,6 +38,8 @@ class AllProductsRepositoryImplement implements AllProductsRepository {
           page: page,
           perPage: perPage,
           shopSearch: shopSearch,
+          categoryId: categoryId,
+          clothingTypeId: clothingTypeId,
         );
         return Right(response.toDomain());
       } catch (e) {

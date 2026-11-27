@@ -28,6 +28,12 @@ class ManagerImages {
   static const String createAccountSuccess =
       "$imagesPath/create_account_success.png";
 
+  /// Welcome screen cloth / fabric hero
+  static const String welcomeClothHero = "$imagesPath/welcome_cloth_hero.png";
+
+  /// Welcome screen top hero (ladies atelier)
+  static const String welcomeHeroLadies = "$imagesPath/welcome_hero_ladies.png";
+
   ///Register Choose Account Type Images
   static const String continueUserCustomer =
       "$imagesPath/account-img-1.jpg";

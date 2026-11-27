@@ -19,10 +19,11 @@ class DioFactory {
 
   Future<Dio> getDio() async {
     Dio dio = Dio();
+    final token = _appPreferences.getToken();
     Map<String, String> headers = {
-      Constants.authorization: getAuthorization(_appPreferences.getToken()),
       Constants.accept: Constants.applicationJson,
       Constants.contentType: Constants.applicationJson,
+      if (token.isNotEmpty) Constants.authorization: getAuthorization(token),
     };
 
     final apiUrl = EnvService.getString(
@@ -51,9 +52,13 @@ class DioFactory {
     InterceptorsWrapper authInterceptor = InterceptorsWrapper(
       onRequest:
           (RequestOptions options, RequestInterceptorHandler handler) async {
-        options.headers[Constants.authorization] = getAuthorization(
-          _appPreferences.getToken(),
-        );
+        final requestToken = _appPreferences.getToken();
+        if (requestToken.isNotEmpty) {
+          options.headers[Constants.authorization] =
+              getAuthorization(requestToken);
+        } else {
+          options.headers.remove(Constants.authorization);
+        }
         return handler.next(options);
       },
       onError: (DioException error, ErrorInterceptorHandler handler) async {

@@ -4,9 +4,21 @@ import 'package:get/get.dart';
 import '../resources/manager_colors.dart';
 import '../resources/manager_font_size.dart';
 import '../resources/manager_styles.dart';
+import 'guest_access.dart';
 
 class AppSnackbar {
   static bool get isArabic => Get.locale?.languageCode == 'ar';
+
+  /// Auth noise while browsing as guest must never interrupt the UI.
+  static bool _shouldSuppressGuestAuthNoise(String message) {
+    if (GuestAccess.isLoggedIn) return false;
+    final normalized = message.toLowerCase();
+    return normalized.contains('authorization header') ||
+        normalized.contains('unauthorized') ||
+        normalized.contains('missing or invalid') ||
+        normalized.contains('jwt') ||
+        normalized.contains('token');
+  }
 
   static void _showSnackBar({
     required BuildContext? context,
@@ -95,6 +107,10 @@ class AppSnackbar {
   }) {
     final isArabic = Get.locale?.languageCode == 'ar';
     final message = isArabic ? arabicMessage : (englishMessage ?? arabicMessage);
+    if (_shouldSuppressGuestAuthNoise(message) ||
+        _shouldSuppressGuestAuthNoise(arabicMessage)) {
+      return;
+    }
 
     _showSnackBar(
       context: null,

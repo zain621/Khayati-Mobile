@@ -20,12 +20,12 @@ class SplashController extends GetxController {
       return;
     }
 
-    // Not logged in → role pick first, then login
+    // Not logged in → guest browse, or premium welcome screen
     if (!_appSettingsPrefs.getUserLoggedIn()) {
-      if (!_appSettingsPrefs.hasAuthAudience) {
-        Get.offAllNamed(Routes.authRoleSelection);
+      if (_appSettingsPrefs.isGuestMode()) {
+        Get.offAllNamed(Routes.mainNavigation);
       } else {
-        Get.offAllNamed(Routes.loginScreen);
+        Get.offAllNamed(Routes.welcomeScreen);
       }
       return;
     }

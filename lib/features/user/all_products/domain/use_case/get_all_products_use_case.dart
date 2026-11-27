@@ -12,10 +12,14 @@ class GetAllProductsUseCase {
     required int page,
     required int perPage,
     String? shopSearch,
+    String? categoryId,
+    String? clothingTypeId,
   }) =>
       _repository.getProducts(
         page: page,
         perPage: perPage,
         shopSearch: shopSearch,
+        categoryId: categoryId,
+        clothingTypeId: clothingTypeId,
       );
 }

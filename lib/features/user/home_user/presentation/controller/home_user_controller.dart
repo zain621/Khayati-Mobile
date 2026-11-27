@@ -6,6 +6,8 @@ import 'package:app_mobile/core/error_handler/failure.dart';
 import 'package:app_mobile/core/service/location_service.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
 import 'package:app_mobile/core/storage/local/app_settings_prefs.dart';
+import 'package:app_mobile/features/user/shops/utils/shop_visibility.dart';
+import 'package:app_mobile/features/user/shops/utils/women_wear_visibility.dart';
 import '../../domain/model/home_model.dart';
 import '../../domain/use_case/get_home_use_case.dart';
 import '../../domain/use_case/get_nearby_tailors_use_case.dart';
@@ -53,6 +55,11 @@ class HomeUserController extends GetxController {
   // Load user info from local prefs
   // ─────────────────────────────────────────────────────────────────────────
   void _loadUserInfo() {
+    if (!_appSettingsPrefs.getUserLoggedIn()) {
+      userName.value = '';
+      userAvatar.value = '';
+      return;
+    }
     userName.value = _appSettingsPrefs.getUserFullName();
     userAvatar.value = _appSettingsPrefs.getUserImage() ?? '';
   }
@@ -86,8 +93,23 @@ class HomeUserController extends GetxController {
           hasError.value = false;
           errorMessage.value = '';
           hasLoadedOnce.value = true;
-          products.assignAll(data.latestProducts);
-          shops.assignAll(data.shops);
+          // Ladies / girls abayas only — hide men's articles (kandura, bisht…).
+          products.assignAll(
+            data.latestProducts
+                .where(
+                  (p) => WomenWearVisibility.isVisible(
+                    name: p.name,
+                    categoryName: p.categoryName,
+                  ),
+                )
+                .toList(),
+          );
+          // Never show deleted / placeholder shops on home.
+          shops.assignAll(
+            data.shops
+                .where((s) => ShopVisibility.isVisibleShopName(s.name))
+                .toList(),
+          );
           tailors.assignAll(data.bestTailors);
           nearbyTailors.assignAll(data.nearbyTailors);
           availableTailorsCount.value = data.availableTailorsCount;
@@ -96,13 +118,16 @@ class HomeUserController extends GetxController {
     } finally {
       isLoading.value = false;
     }
-    // GPS must not block the dashboard or keep the shimmer spinning.
-    if (hasLoadedOnce.value) {
-      unawaited(_fetchNearbyTailorsPreview());
+    // Guests: skip nearby (API requires auth).
+    // Logged-in users: always refresh nearby tailors after home loads.
+    if (hasLoadedOnce.value && _appSettingsPrefs.getUserLoggedIn()) {
+      unawaited(fetchNearbyTailorsPreview());
     }
   }
 
-  Future<void> _fetchNearbyTailorsPreview() async {
+  /// Nearby tailors for the map preview — only when the user is logged in.
+  Future<void> fetchNearbyTailorsPreview() async {
+    if (!_appSettingsPrefs.getUserLoggedIn()) return;
     try {
       final location = await LocationService.resolve();
       final result = await _getNearbyTailorsUseCase.execute(
@@ -135,6 +160,7 @@ class HomeUserController extends GetxController {
   }
 
   void _refreshLoyaltyIfRegistered() {
+    if (!_appSettingsPrefs.getUserLoggedIn()) return;
     // Deferred import to avoid circular dependency — loyalty controller is
     // only alive when the loyalty screen is open, but if we are on home
     // and it's registered we trigger a refresh.

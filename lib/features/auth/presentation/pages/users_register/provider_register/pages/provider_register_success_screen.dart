@@ -38,32 +38,32 @@ class ProviderRegisterSuccessScreen extends StatelessWidget {
             ManagerStrings.providerSuccessTitle,
             textAlign: TextAlign.center,
             style: getRegularTextStyle(
-              fontSize: ManagerFontSize.s16,
+              fontSize: ManagerFontSize.s20,
               color: ManagerColors.black,
             ),
           ),
 
-          SizedBox(height: ManagerHeight.h6),
+          SizedBox(height: ManagerHeight.h12),
 
-          /// Subtitle
+          /// Subtitle — large bold green
           Text(
             ManagerStrings.providerSuccessSubTitle,
             textAlign: TextAlign.center,
-            style: getRegularTextStyle(
-              fontSize: ManagerFontSize.s12,
-              color: ManagerColors.greyWhiteColor,
+            style: getBoldTextStyle(
+              fontSize: ManagerFontSize.s16,
+              color: ManagerColors.primaryColor,
             ),
           ),
 
           SizedBox(height: ManagerHeight.h60),
 
-          /// Button
+          /// OK → clear stack back to Welcome / main screen.
           ButtonApp(
-            title: ManagerStrings.providerSuccessButton,
+            title: 'OK',
             onPressed: () {
               Navigator.pushNamedAndRemoveUntil(
                 context,
-                Routes.loginScreen,
+                Routes.welcomeScreen,
                 (route) => false,
               );
             },

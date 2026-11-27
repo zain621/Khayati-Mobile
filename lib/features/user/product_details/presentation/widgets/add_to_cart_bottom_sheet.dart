@@ -5,6 +5,7 @@ import 'package:app_mobile/core/resources/manager_radius.dart';
 import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/resources/manager_styles.dart';
 import 'package:app_mobile/core/resources/manager_width.dart';
+import 'package:app_mobile/core/util/guest_access.dart';
 import 'package:app_mobile/features/user/cart/domain/di/di.dart' as cart_di;
 import 'package:app_mobile/features/user/cart/presentation/controller/cart_controller.dart';
 import 'package:app_mobile/features/user/product_details/domain/di/di.dart'
@@ -20,7 +21,12 @@ import 'package:shimmer/shimmer.dart';
 Future<void> showAddToCartSheet(
   BuildContext context, {
   required String productId,
-}) {
+}) async {
+  final allowed = await GuestAccess.ensureAuthenticated(
+    message: ManagerStrings.guestAuthRequiredMessage,
+  );
+  if (!allowed || !context.mounted) return;
+
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -165,15 +171,54 @@ class _SheetContent extends StatelessWidget {
           Obx(() {
             final sizes = ctrl.availableSizes;
             if (sizes.isEmpty) return const SizedBox.shrink();
+            final chartUrl =
+                product.sizeChartUrlForColor(ctrl.selectedColor.value);
+            final hasColorChart = chartUrl != null && chartUrl.isNotEmpty;
+            final hasChart = hasColorChart ||
+                (!hasColorChart && product.standardSizeChart.isNotEmpty);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _SheetSectionTitle(title: ManagerStrings.productDetailsSize),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SheetSectionTitle(
+                        title: ManagerStrings.productDetailsSize,
+                      ),
+                    ),
+                    if (hasChart)
+                      TextButton.icon(
+                        onPressed: () => _showSizeChartFromSheet(
+                          context,
+                          product,
+                          color: ctrl.selectedColor.value,
+                        ),
+                        icon: Icon(
+                          Icons.straighten_outlined,
+                          size: 18,
+                          color: ManagerColors.primaryColor,
+                        ),
+                        label: Text(
+                          ManagerStrings.productDetailsSizeChart,
+                          style: getMediumTextStyle(
+                            fontSize: ManagerFontSize.s12,
+                            color: ManagerColors.primaryColor,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                  ],
+                ),
                 SizedBox(height: ManagerHeight.h8),
                 Obx(() => _SheetChipRow(
                       items: sizes,
                       selected: ctrl.selectedSize.value,
                       onSelect: ctrl.selectSize,
+                      squareTiles: true,
                     )),
                 SizedBox(height: ManagerHeight.h14),
               ],
@@ -196,13 +241,15 @@ class _SheetContent extends StatelessWidget {
             return GestureDetector(
               onTap: canAdd && !isLoading
                   ? () {
-                      final variant = ctrl.selectedVariant;
+                      final variant = ctrl.variantForCart;
                       if (variant == null) return;
                       cartController
                           .addToCart(
                             productId: product.id,
                             variantId: variant.id,
                             quantity: ctrl.quantity.value,
+                            customMeasurements:
+                                ctrl.buildCustomMeasurementsPayload(),
                           )
                           .then((ok) {
                         if (!ok) return;
@@ -350,15 +397,60 @@ class _SheetChipRow extends StatelessWidget {
   final List<String> items;
   final String? selected;
   final void Function(String) onSelect;
+  final bool squareTiles;
 
   const _SheetChipRow({
     required this.items,
     required this.selected,
     required this.onSelect,
+    this.squareTiles = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (squareTiles) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: items.map((item) {
+            final isSelected = selected == item;
+            return Padding(
+              padding: EdgeInsets.only(right: ManagerWidth.w8),
+              child: GestureDetector(
+                onTap: () => onSelect(item),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? ManagerColors.primaryColor
+                        : ManagerColors.white,
+                    borderRadius: BorderRadius.circular(ManagerRadius.r8),
+                    border: Border.all(
+                      color: isSelected
+                          ? ManagerColors.primaryColor
+                          : const Color(0xFFD9D4CC),
+                    ),
+                  ),
+                  child: Text(
+                    item,
+                    style: getBoldTextStyle(
+                      fontSize: ManagerFontSize.s13,
+                      color: isSelected
+                          ? ManagerColors.white
+                          : ManagerColors.black,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      );
+    }
+
     return Wrap(
       spacing: ManagerWidth.w8,
       runSpacing: ManagerHeight.h8,
@@ -396,6 +488,85 @@ class _SheetChipRow extends StatelessWidget {
           .toList(),
     );
   }
+}
+
+void _showSizeChartFromSheet(
+  BuildContext context,
+  ProductDetailsModel product, {
+  String? color,
+}) {
+  final imageUrl = product.sizeChartUrlForColor(color);
+  final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+  // Color chart image replaces the generic default table.
+  final hasTable = !hasImage && product.standardSizeChart.isNotEmpty;
+  if (!hasImage && !hasTable) return;
+
+  showDialog<void>(
+    context: context,
+    barrierColor: Colors.black87,
+    builder: (ctx) => Dialog(
+      backgroundColor: hasImage ? Colors.transparent : ManagerColors.white,
+      insetPadding: EdgeInsets.all(ManagerWidth.w12),
+      child: Stack(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (hasImage)
+                    InteractiveViewer(
+                      child: CachedNetworkImage(
+                        imageUrl: imageUrl!,
+                        fit: BoxFit.contain,
+                        placeholder: (_, __) =>
+                            const CircularProgressIndicator(
+                          color: ManagerColors.primaryColor,
+                        ),
+                        errorWidget: (_, __, ___) => const Icon(
+                          Icons.broken_image_outlined,
+                        ),
+                      ),
+                    ),
+                  if (hasTable)
+                    Padding(
+                      padding: EdgeInsets.all(ManagerWidth.w12),
+                      child: Container(
+                        color: ManagerColors.white,
+                        padding: EdgeInsets.all(ManagerWidth.w12),
+                        child: Text(
+                          product.standardSizeChart
+                              .map(
+                                (r) =>
+                                    '${r.size}: chest ${r.chest}, waist ${r.waist}, hip ${r.hip}',
+                              )
+                              .join('\n'),
+                          style: getRegularTextStyle(
+                            fontSize: ManagerFontSize.s12,
+                            color: ManagerColors.black,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              icon: const Icon(Icons.close, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 // ── Quantity Row ──────────────────────────────────────────────────────────────

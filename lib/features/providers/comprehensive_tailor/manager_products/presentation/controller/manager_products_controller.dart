@@ -57,7 +57,11 @@ class ManagerProductsController extends GetxController {
             .toList();
       case 2:
         result = products
-            .where((p) => p.status == ProductStatus.inactive)
+            .where(
+              (p) =>
+                  p.status == ProductStatus.inactive ||
+                  p.status == ProductStatus.pending,
+            )
             .toList();
       case 3:
         result = products
@@ -84,8 +88,13 @@ class ManagerProductsController extends GetxController {
   int get allCount => products.length;
   int get activeCount =>
       products.where((p) => p.status == ProductStatus.active).length;
-  int get inactiveCount =>
-      products.where((p) => p.status == ProductStatus.inactive).length;
+  int get inactiveCount => products
+      .where(
+        (p) =>
+            p.status == ProductStatus.inactive ||
+            p.status == ProductStatus.pending,
+      )
+      .length;
   int get outOfStockCount =>
       products.where((p) => p.status == ProductStatus.outOfStock).length;
 
@@ -145,6 +154,15 @@ class ManagerProductsController extends GetxController {
   Future<void> handlePause(ProductModel product) async {
     final context = Get.context;
     if (context == null) return;
+
+    if (product.status == ProductStatus.pending) {
+      AppSnackbar.error(
+        ManagerStrings.managerProductsPendingApprovalMessage,
+        englishMessage:
+            ManagerStrings.managerProductsPendingApprovalMessageEn,
+      );
+      return;
+    }
 
     final bool isActive = product.status == ProductStatus.active;
 

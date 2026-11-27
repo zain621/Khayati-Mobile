@@ -91,6 +91,18 @@ class ProductDetailsDataResponse {
   @JsonKey(name: ResponseConstants.updatedAt)
   final String? updatedAt;
 
+  @JsonKey(name: 'sizeChartUrl')
+  final String? sizeChartUrl;
+
+  @JsonKey(name: 'colorSizeCharts')
+  final Map<String, dynamic>? colorSizeCharts;
+
+  @JsonKey(name: 'measurementFields')
+  final List<ProductMeasurementFieldResponse>? measurementFields;
+
+  @JsonKey(name: 'standardSizeChart')
+  final List<ProductStandardSizeRowResponse>? standardSizeChart;
+
   const ProductDetailsDataResponse({
     this.id,
     this.shopId,
@@ -113,12 +125,56 @@ class ProductDetailsDataResponse {
     this.isBestSelling,
     this.createdAt,
     this.updatedAt,
+    this.sizeChartUrl,
+    this.colorSizeCharts,
+    this.measurementFields,
+    this.standardSizeChart,
   });
 
   factory ProductDetailsDataResponse.fromJson(Map<String, dynamic> json) =>
       _$ProductDetailsDataResponseFromJson(json);
 
   Map<String, dynamic> toJson() => _$ProductDetailsDataResponseToJson(this);
+}
+
+@JsonSerializable()
+class ProductMeasurementFieldResponse {
+  final String? key;
+  final String? label;
+  final String? labelEn;
+  final String? labelAr;
+
+  const ProductMeasurementFieldResponse({
+    this.key,
+    this.label,
+    this.labelEn,
+    this.labelAr,
+  });
+
+  factory ProductMeasurementFieldResponse.fromJson(Map<String, dynamic> json) =>
+      _$ProductMeasurementFieldResponseFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ProductMeasurementFieldResponseToJson(this);
+}
+
+@JsonSerializable()
+class ProductStandardSizeRowResponse {
+  final String? size;
+  final num? chest;
+  final num? waist;
+  final num? hip;
+
+  const ProductStandardSizeRowResponse({
+    this.size,
+    this.chest,
+    this.waist,
+    this.hip,
+  });
+
+  factory ProductStandardSizeRowResponse.fromJson(Map<String, dynamic> json) =>
+      _$ProductStandardSizeRowResponseFromJson(json);
+
+  Map<String, dynamic> toJson() => _$ProductStandardSizeRowResponseToJson(this);
 }
 
 @JsonSerializable()

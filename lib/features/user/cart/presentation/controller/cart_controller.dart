@@ -6,6 +6,7 @@ import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/routes/routes.dart';
 import 'package:app_mobile/core/service/env_service.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
+import 'package:app_mobile/core/util/guest_access.dart';
 import '../../data/request/add_cart_item_request.dart';
 import '../../data/request/apply_coupon_request.dart';
 import '../../data/request/update_cart_item_request.dart';
@@ -52,13 +53,20 @@ class CartController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchCart();
+    // Guests have no cart session — never hit auth-only cart APIs.
+    if (GuestAccess.isLoggedIn) {
+      fetchCart();
+    }
   }
 
   // ─────────────────────────────────────────────────────────────────────────
   // Fetch cart
   // ─────────────────────────────────────────────────────────────────────────
   Future<void> fetchCart() async {
+    if (!GuestAccess.isLoggedIn) {
+      cart.value = null;
+      return;
+    }
     isLoading.value = true;
     try {
       final result = await _getCartUseCase.execute();
@@ -91,7 +99,13 @@ class CartController extends GetxController {
     required String productId,
     required String variantId,
     int quantity = 1,
+    Map<String, double>? customMeasurements,
   }) async {
+    if (!await GuestAccess.ensureAuthenticated(
+      message: ManagerStrings.guestAuthRequiredMessage,
+    )) {
+      return false;
+    }
     if (isActionLoading.value) return false;
     isActionLoading.value = true;
     var success = false;
@@ -101,6 +115,7 @@ class CartController extends GetxController {
           productId: productId,
           variantId: variantId,
           quantity: quantity,
+          customMeasurements: customMeasurements,
         ),
       );
       result.fold(
@@ -217,6 +232,11 @@ class CartController extends GetxController {
   // Checkout
   // ─────────────────────────────────────────────────────────────────────────
   Future<void> checkout() async {
+    if (!await GuestAccess.ensureAuthenticated(
+      message: ManagerStrings.guestAuthRequiredMessage,
+    )) {
+      return;
+    }
     if (isCheckingOut.value) return;
     isCheckingOut.value = true;
     try {

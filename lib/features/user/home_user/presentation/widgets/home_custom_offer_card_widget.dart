@@ -48,29 +48,26 @@ class HomeCustomOfferCardWidget extends StatelessWidget {
 
                 // Frosted glass overlay + content
                 Padding(
-                    padding: EdgeInsets.symmetric(
-                          horizontal: ManagerWidth.w12,
-                          vertical: ManagerHeight.h12,
-                        ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ManagerWidth.w12,
+                    vertical: ManagerHeight.h10,
+                  ),
                   child: ClipRect(
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
                       child: Container(
                         decoration: BoxDecoration(
                           color: ManagerColors.white.withOpacity(0.15),
-                          borderRadius:
-                              BorderRadius.circular(ManagerRadius.r6),
+                          borderRadius: BorderRadius.circular(ManagerRadius.r6),
                         ),
-                      
                         child: Padding(
                           padding: EdgeInsets.symmetric(
                             horizontal: ManagerWidth.w12,
-                            vertical: ManagerHeight.h10,
+                            vertical: ManagerHeight.h8,
                           ),
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              // Icon box 32Ã—32
                               Container(
                                 width: ManagerWidth.w32,
                                 height: ManagerHeight.h32,
@@ -85,13 +82,11 @@ class HomeCustomOfferCardWidget extends StatelessWidget {
                                   size: ManagerWidth.w18,
                                 ),
                               ),
-                                            
                               SizedBox(width: ManagerWidth.w12),
-                                            
-                              // Title + subtitle
                               Expanded(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
@@ -100,32 +95,27 @@ class HomeCustomOfferCardWidget extends StatelessWidget {
                                         fontSize: ManagerFontSize.s14,
                                         color: ManagerColors.white,
                                       ),
-                                      textAlign: TextAlign.right,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    SizedBox(height: ManagerHeight.h3),
+                                    SizedBox(height: ManagerHeight.h2),
                                     Text(
                                       ManagerStrings.homeCustomOfferSubtitle,
                                       style: getRegularTextStyle(
                                         fontSize: ManagerFontSize.s10,
-                                        color: ManagerColors.white.withOpacity(0.85),
+                                        color: ManagerColors.white
+                                            .withOpacity(0.85),
                                       ),
-                                      textAlign: TextAlign.right,
-                                      maxLines: 3,
+                                      maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ],
                                 ),
                               ),
-                                            
-                              // const Spacer(),
-                                            
-                              // Arrow icon
-                              Center(
-                                child: Icon(
-                                  Icons.navigate_next_rounded,
-                                  color: ManagerColors.white.withOpacity(0.7),
-                                  size: ManagerWidth.w28,
-                                ),
+                              Icon(
+                                Icons.navigate_next_rounded,
+                                color: ManagerColors.white.withOpacity(0.7),
+                                size: ManagerWidth.w28,
                               ),
                             ],
                           ),

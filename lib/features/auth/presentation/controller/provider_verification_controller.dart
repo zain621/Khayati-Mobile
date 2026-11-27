@@ -62,6 +62,7 @@ class ProviderVerificationController extends GetxController {
         }
 
         await _appSettingsPrefs.clearAuthData();
+        await _appSettingsPrefs.setGuestMode(false);
         await _appSettingsPrefs.setToken(token: accessToken);
         await _appSettingsPrefs.setUserLoggedIn();
         await _appSettingsPrefs.setUserData(user);

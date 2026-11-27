@@ -1,11 +1,11 @@
 import 'package:app_mobile/constants/di/dependency_injection.dart';
+import 'package:app_mobile/core/locale/locale_controller.dart';
 import 'package:app_mobile/core/resources/manager_font_size.dart';
 import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/resources/manager_styles.dart';
 import 'package:app_mobile/core/routes/routes.dart';
 import 'package:app_mobile/core/storage/local/app_settings_prefs.dart';
 import 'package:app_mobile/core/widgets/language_switcher_button.dart';
-import 'package:app_mobile/features/auth/presentation/pages/users_register/auth_role_selection_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../core/resources/manager_width.dart';
@@ -37,19 +37,39 @@ class _LoginScreenState extends State<LoginScreen> {
     controller = Get.find<LoginController>();
     final prefs = instance<AppSettingsPrefs>();
     _isTailor = prefs.isTailorAudience;
-    _languageMode = languageModeForStoredAudience();
+    // Customer login → English + Arabic only (Urdu option removed).
+    // Tailor login → English + Arabic + Urdu.
+    _languageMode = _isTailor
+        ? LanguageSwitcherMode.tailor
+        : LanguageSwitcherMode.visitor;
+
+    // If customer somehow has Urdu selected, force English.
+    if (!_isTailor && prefs.getLocale() == 'ur') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!Get.isRegistered<LocaleController>()) return;
+        Get.find<LocaleController>().changeLanguage('en');
+      });
+    }
   }
 
   void _onRegisterTap() {
     if (_isTailor) {
-      Navigator.pushNamed(context, Routes.providerRegister);
+      final roleIndex =
+          instance<AppSettingsPrefs>().getPreferredProviderRoleIndex();
+      Navigator.pushNamed(
+        context,
+        Routes.providerRegister,
+        arguments: roleIndex == null
+            ? null
+            : {'preselectedRole': roleIndex},
+      );
     } else {
       Navigator.pushNamed(context, Routes.customerRegister);
     }
   }
 
   void _onChangeRoleTap() {
-    Navigator.pushReplacementNamed(context, Routes.authRoleSelection);
+    Navigator.pushReplacementNamed(context, Routes.welcomeScreen);
   }
 
   @override

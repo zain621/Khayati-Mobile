@@ -28,8 +28,8 @@ class AuthRoleSelectionScreen extends StatelessWidget {
     final prefs = instance<AppSettingsPrefs>();
     await prefs.setAuthAudience(audience);
 
-    // Tailor flow only supports EN / AR — clamp Urdu if needed.
-    if (audience == 'tailor') {
+    // Customer flow only supports EN / AR — clamp Urdu if needed.
+    if (audience == 'visitor') {
       final locale = prefs.getLocale();
       if (locale == 'ur' && Get.isRegistered<LocaleController>()) {
         await Get.find<LocaleController>().changeLanguage('en');
@@ -127,7 +127,7 @@ class AuthRoleSelectionScreen extends StatelessWidget {
                                   ManagerStrings.chooseAccountCustomerSubTitle,
                               buttonText:
                                   ManagerStrings.chooseAccountCustomerButton,
-                              languagesHint: 'EN · AR · اردو',
+                              languagesHint: 'EN · AR',
                               onTap: () => _selectAudience(
                                 context,
                                 audience: 'visitor',
@@ -141,7 +141,7 @@ class AuthRoleSelectionScreen extends StatelessWidget {
                                   ManagerStrings.chooseAccountProviderSubTitle,
                               buttonText:
                                   ManagerStrings.chooseAccountProviderButton,
-                              languagesHint: 'EN · العربية',
+                              languagesHint: 'EN · العربية · اردو',
                               onTap: () => _selectAudience(
                                 context,
                                 audience: 'tailor',
@@ -298,6 +298,7 @@ class _RoleCard extends StatelessWidget {
 }
 
 /// Helper used by login / register to resolve language switcher mode.
+/// Tailors get EN/AR/Urdu. Customers get EN/AR only.
 LanguageSwitcherMode languageModeForStoredAudience() {
   return instance<AppSettingsPrefs>().isTailorAudience
       ? LanguageSwitcherMode.tailor

@@ -1,13 +1,21 @@
+import 'dart:io';
+
+import 'package:app_mobile/constants/di/dependency_injection.dart';
 import 'package:app_mobile/core/service/push_notification_service.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:app_mobile/core/error_handler/failure.dart';
 import 'package:app_mobile/core/storage/local/app_settings_prefs.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
 import 'package:app_mobile/core/util/phone_validator.dart';
 import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/routes/routes.dart';
+import 'package:app_mobile/features/user/profile/data/request/update_user_profile_request.dart';
+import 'package:app_mobile/features/user/profile/domain/di/di.dart';
+import 'package:app_mobile/features/user/profile/domain/model/update_user_profile_model.dart';
+import 'package:app_mobile/features/user/profile/domain/use_case/update_user_profile_use_case.dart';
 import '../../data/request/customer_register_request.dart';
 import '../../data/request/customer_register_verify_request.dart';
 import '../../domain/model/customer_register_model.dart';
@@ -33,6 +41,9 @@ class CustomerRegisterController extends GetxController {
   // Selected country code for phone field
   final RxString selectedCountryCode = '+971'.obs;
 
+  /// Optional profile photo chosen during account creation.
+  final Rxn<File> selectedImage = Rxn<File>();
+
   // Text controllers — Verification screen
   final TextEditingController codeController = TextEditingController();
 
@@ -41,6 +52,23 @@ class CustomerRegisterController extends GetxController {
 
   // Holds phone from step-1 to pass into step-2 request
   String _registeredPhone = '';
+
+  Future<void> pickImage(ImageSource source) async {
+    final picker = ImagePicker();
+    final XFile? picked = await picker.pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 800,
+      maxHeight: 800,
+    );
+    if (picked != null) {
+      selectedImage.value = File(picked.path);
+    }
+  }
+
+  void clearSelectedImage() {
+    selectedImage.value = null;
+  }
 
   // ──────────────────────────────────────────────
   // Step 1 — Submit registration info
@@ -137,8 +165,8 @@ class CustomerRegisterController extends GetxController {
     final Either<Failure, LoginModel> result =
         await _verifyUseCase.execute(request);
 
-    result.fold(
-      (failure) {
+    await result.fold(
+      (failure) async {
         AppSnackbar.error(failure.message);
       },
       (data) async {
@@ -152,9 +180,15 @@ class CustomerRegisterController extends GetxController {
         }
 
         await _appSettingsPrefs.clearAuthData();
+        await _appSettingsPrefs.setGuestMode(false);
         await _appSettingsPrefs.setToken(token: accessToken);
         await _appSettingsPrefs.setUserLoggedIn();
         await _appSettingsPrefs.setUserData(user);
+
+        // Upload the photo chosen at registration (if any).
+        await _uploadSelectedProfilePhoto(
+          fallbackName: fullNameController.text.trim(),
+        );
 
         await registerPushAfterAuth();
 
@@ -168,6 +202,36 @@ class CustomerRegisterController extends GetxController {
     );
 
     isLoading.value = false;
+  }
+
+  Future<void> _uploadSelectedProfilePhoto({required String fallbackName}) async {
+    final image = selectedImage.value;
+    if (image == null) return;
+
+    try {
+      initUserProfileRequest();
+      final updateUseCase = instance<UpdateUserProfileUseCase>();
+      final name = fallbackName.isNotEmpty
+          ? fallbackName
+          : (_appSettingsPrefs.getUserFullName().isNotEmpty
+              ? _appSettingsPrefs.getUserFullName()
+              : 'User');
+      final Either<Failure, UpdateUserProfileModel> uploadResult =
+          await updateUseCase.execute(
+        UpdateUserProfileRequest(fullName: name, image: image),
+      );
+      await uploadResult.fold(
+        (_) async {},
+        (data) async {
+          final imageUrl = data.image;
+          if (imageUrl != null && imageUrl.isNotEmpty) {
+            await _appSettingsPrefs.setUserImage(imageUrl);
+          }
+        },
+      );
+    } catch (_) {
+      // Registration already succeeded; photo can be added later from profile.
+    }
   }
 
   @override

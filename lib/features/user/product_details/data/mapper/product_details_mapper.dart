@@ -35,8 +35,43 @@ extension ProductDetailsResponseMapper on ProductDetailsResponse {
       ratersCount: d?.ratersCount ?? 0,
       isBestSelling: d?.isBestSelling ?? false,
       createdAt: d?.createdAt,
+      sizeChartUrl: d?.sizeChartUrl,
+      colorSizeCharts: () {
+        final raw = d?.colorSizeCharts;
+        if (raw == null || raw.isEmpty) return <String, String>{};
+        final out = <String, String>{};
+        raw.forEach((key, value) {
+          final color = key.trim();
+          final url = value?.toString().trim() ?? '';
+          if (color.isNotEmpty && url.isNotEmpty) out[color] = url;
+        });
+        return out;
+      }(),
+      measurementFields:
+          d?.measurementFields?.map((f) => f.toDomain()).toList() ?? [],
+      standardSizeChart:
+          d?.standardSizeChart?.map((r) => r.toDomain()).toList() ?? [],
     );
   }
+}
+
+extension ProductMeasurementFieldResponseMapper
+    on ProductMeasurementFieldResponse {
+  ProductMeasurementFieldModel toDomain() => ProductMeasurementFieldModel(
+        key: key.onNull(),
+        label: label.onNull(),
+        labelEn: labelEn.onNull(),
+        labelAr: labelAr.onNull(),
+      );
+}
+
+extension ProductStandardSizeRowResponseMapper on ProductStandardSizeRowResponse {
+  ProductStandardSizeRowModel toDomain() => ProductStandardSizeRowModel(
+        size: size.onNull(),
+        chest: chest?.toDouble() ?? 0,
+        waist: waist?.toDouble() ?? 0,
+        hip: hip?.toDouble() ?? 0,
+      );
 }
 
 extension ProductVariantResponseMapper on ProductVariantResponse {

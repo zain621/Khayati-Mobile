@@ -483,6 +483,27 @@ class AddEditBasicInfoSection extends StatelessWidget {
               },
             );
           }),
+          Obx(() {
+            final types = ctrl.availableClothingTypes;
+            if (types.isEmpty) return const SizedBox.shrink();
+            return Padding(
+              padding: EdgeInsets.only(top: ManagerHeight.h14),
+              child: LabeledDropdownField<String>(
+                label: ManagerStrings.addProductClothingType,
+                hint: ManagerStrings.addProductClothingTypeHint,
+                value: ctrl.selectedClothingTypeId.value.isEmpty
+                    ? null
+                    : ctrl.selectedClothingTypeId.value,
+                items: types
+                    .map((t) => DropdownMenuItem<String>(
+                          value: t.id,
+                          child: Text(t.name),
+                        ))
+                    .toList(),
+                onChanged: ctrl.selectClothingType,
+              ),
+            );
+          }),
           SizedBox(height: ManagerHeight.h14),
           // Price row
           Row(
@@ -693,43 +714,117 @@ class AddEditSizesSection extends StatelessWidget {
     return AddEditCard(
       icon: Icons.straighten_outlined,
       title: ManagerStrings.addProductSecSizes,
-      child: Obx(() => Wrap(
-            spacing: ManagerWidth.w10,
-            runSpacing: ManagerHeight.h10,
-            children: AddEditProductController.kAvailableSizes.map((size) {
-              final isSelected = ctrl.isSizeSelected(size);
-              return GestureDetector(
-                onTap: () => ctrl.toggleSize(size),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: ManagerWidth.w56,
-                  height: ManagerHeight.h44,
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? ManagerColors.primaryColor
-                        : ManagerColors.primaryColor.withOpacity(0.06),
-                    borderRadius: BorderRadius.circular(ManagerRadius.r8),
-                    border: Border.all(
+      child: Obx(() {
+        final sizes = ctrl.availableSizes;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: ManagerWidth.w10,
+              runSpacing: ManagerHeight.h10,
+              children: sizes.map((size) {
+                final isSelected = ctrl.isSizeSelected(size);
+                return GestureDetector(
+                  onTap: () => ctrl.toggleSize(size),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: ManagerWidth.w56,
+                    height: ManagerHeight.h44,
+                    decoration: BoxDecoration(
                       color: isSelected
                           ? ManagerColors.primaryColor
-                          : ManagerColors.primaryColor.withOpacity(0.2),
+                          : ManagerColors.primaryColor.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(ManagerRadius.r8),
+                      border: Border.all(
+                        color: isSelected
+                            ? ManagerColors.primaryColor
+                            : ManagerColors.primaryColor.withOpacity(0.2),
+                      ),
+                    ),
+                    child: Center(
+                      child: Text(
+                        size,
+                        style: getBoldTextStyle(
+                          fontSize: ManagerFontSize.s13,
+                          color: isSelected
+                              ? ManagerColors.white
+                              : ManagerColors.primaryColor,
+                        ),
+                      ),
                     ),
                   ),
-                  child: Center(
-                    child: Text(
-                      size,
-                      style: getBoldTextStyle(
+                );
+              }).toList(),
+            ),
+            SizedBox(height: ManagerHeight.h16),
+            Text(
+              ManagerStrings.addProductSizeChartOptional,
+              style: getBoldTextStyle(
+                fontSize: ManagerFontSize.s13,
+                color: ManagerColors.black,
+              ),
+            ),
+            SizedBox(height: ManagerHeight.h8),
+            Text(
+              ManagerStrings.addProductSizeChartTip,
+              style: getRegularTextStyle(
+                fontSize: ManagerFontSize.s12,
+                color: ManagerColors.greyWhiteColor,
+              ),
+            ),
+            SizedBox(height: ManagerHeight.h10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: ctrl.pickSizeChartImage,
+                    icon: Icon(
+                      Icons.table_chart_outlined,
+                      size: ManagerFontSize.s16,
+                      color: ManagerColors.primaryColor,
+                    ),
+                    label: Text(
+                      ManagerStrings.addProductSizeChartUpload,
+                      style: getRegularTextStyle(
                         fontSize: ManagerFontSize.s13,
-                        color: isSelected
-                            ? ManagerColors.white
-                            : ManagerColors.primaryColor,
+                        color: ManagerColors.primaryColor,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: ManagerColors.primaryColor.withOpacity(0.4),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(ManagerRadius.r8),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        vertical: ManagerHeight.h10,
                       ),
                     ),
                   ),
                 ),
-              );
-            }).toList(),
-          )),
+                if (ctrl.sizeChartImage.value != null) ...[
+                  SizedBox(width: ManagerWidth.w8),
+                  GestureDetector(
+                    onTap: ctrl.clearSizeChartImage,
+                    child: ClipRRect(
+                      borderRadius:
+                          BorderRadius.circular(ManagerRadius.r8),
+                      child: Image.file(
+                        File(ctrl.sizeChartImage.value!.path),
+                        width: ManagerWidth.w56,
+                        height: ManagerWidth.w56,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        );
+      }),
     );
   }
 }
@@ -768,42 +863,46 @@ class AddEditDeliverySection extends StatelessWidget {
     return AddEditCard(
       icon: Icons.local_shipping_outlined,
       title: ManagerStrings.addProductSecDelivery,
-      child: Row(
-        children: [
-          Expanded(
-            child: LabeledTextField(
-              label: ManagerStrings.addProductDeliveryMin,
-              hintText: '1',
-              controller: ctrl.deliveryMinCtrl,
-              keyboardType: TextInputType.number,
-              paddingWidth: 0,
-              suffixWidget: Text(
-                ManagerStrings.addProductDeliveryDay,
-                style: getRegularTextStyle(
-                  fontSize: ManagerFontSize.s12,
-                  color: ManagerColors.greyWhiteColor,
+      // Keep Min | Max left→right even in Arabic RTL (avoids swapped values).
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
+            Expanded(
+              child: LabeledTextField(
+                label: ManagerStrings.addProductDeliveryMin,
+                hintText: '1',
+                controller: ctrl.deliveryMinCtrl,
+                keyboardType: TextInputType.number,
+                paddingWidth: 0,
+                suffixWidget: Text(
+                  ManagerStrings.addProductDeliveryDay,
+                  style: getRegularTextStyle(
+                    fontSize: ManagerFontSize.s12,
+                    color: ManagerColors.greyWhiteColor,
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(width: ManagerWidth.w12),
-          Expanded(
-            child: LabeledTextField(
-              label: ManagerStrings.addProductDeliveryMax,
-              hintText: '7',
-              controller: ctrl.deliveryMaxCtrl,
-              keyboardType: TextInputType.number,
-              paddingWidth: 0,
-              suffixWidget: Text(
-                ManagerStrings.addProductDeliveryDay,
-                style: getRegularTextStyle(
-                  fontSize: ManagerFontSize.s12,
-                  color: ManagerColors.greyWhiteColor,
+            SizedBox(width: ManagerWidth.w12),
+            Expanded(
+              child: LabeledTextField(
+                label: ManagerStrings.addProductDeliveryMax,
+                hintText: '7',
+                controller: ctrl.deliveryMaxCtrl,
+                keyboardType: TextInputType.number,
+                paddingWidth: 0,
+                suffixWidget: Text(
+                  ManagerStrings.addProductDeliveryDay,
+                  style: getRegularTextStyle(
+                    fontSize: ManagerFontSize.s12,
+                    color: ManagerColors.greyWhiteColor,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1476,7 +1575,7 @@ class _VariantDialogState extends State<_VariantDialog> {
             Wrap(
               spacing: ManagerWidth.w6,
               runSpacing: ManagerHeight.h6,
-              children: AddEditProductController.kAvailableSizes.map((size) {
+              children: widget.ctrl.availableSizes.map((size) {
                 final isSelected = _selectedSize == size;
                 return GestureDetector(
                   onTap: () => setState(() => _selectedSize = size),

@@ -5,7 +5,12 @@ class RequestConstantsEndpoints {
   static const String userProfile = '/user/profile';
   static const String zoqak = '/zoqak';
   static const String providerRegister = '/auth/register/service-provider';
+  /// Public list used at registration (admin GET is unguarded for listing).
   static const String getCategories = '/admin/categories';
+  /// Authenticated shop-owner / comprehensive product forms.
+  static const String getShopOwnerCategories = '/shop-owner/categories';
+  static const String getComprehensiveCategories =
+      '/comprehensive-tailor/categories';
 
   // Provider profile endpoints (role-based)
   static const String independentTailorProfile = '/independent-tailor/profile';

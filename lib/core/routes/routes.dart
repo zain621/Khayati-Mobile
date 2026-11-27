@@ -5,9 +5,10 @@ import 'package:app_mobile/features/auth/presentation/pages/verification_code_sc
 import 'package:app_mobile/features/auth/presentation/pages/provider_verification_screen.dart';
 import 'package:app_mobile/features/auth/presentation/pages/new_password_screen.dart';
 import 'package:app_mobile/features/auth/presentation/pages/password_changed_success_screen.dart';
-import 'package:app_mobile/features/auth/presentation/pages/users_register/auth_role_selection_screen.dart';
 import 'package:app_mobile/features/auth/presentation/pages/users_register/choose_type_account/pages/choose_type_account_screen.dart';
 import 'package:app_mobile/features/auth/presentation/pages/users_register/language_selection_screen.dart';
+import 'package:app_mobile/features/auth/presentation/pages/welcome_screen.dart';
+import 'package:app_mobile/features/auth/presentation/pages/provider_role_selection_screen.dart';
 import 'package:app_mobile/features/auth/presentation/pages/users_register/user_customer/pages/customer_register_screen.dart';
 import 'package:app_mobile/features/auth/presentation/pages/users_register/user_customer/pages/customer_register_verification_screen.dart';
 import 'package:app_mobile/features/auth/presentation/pages/users_register/user_customer/pages/customer_register_success_screen.dart';
@@ -88,6 +89,8 @@ import '../resources/manager_strings.dart';
 class Routes {
   static const String splash = '/splash';
   static const String onBoarding = '/onBoarding';
+  static const String welcomeScreen = '/welcomeScreen';
+  static const String providerRoleSelection = '/providerRoleSelection';
   static const String authRoleSelection = '/authRoleSelection';
   static const String loginScreen = '/loginScreen';
   static const String loggedOutScreen = '/loggedOutScreen';
@@ -165,8 +168,13 @@ class RouteGenerator {
         return _buildRoute(const SplashScreen(), settings);
       case Routes.onBoarding:
         return _buildRoute(const OnBoardingScreen(), settings);
+      case Routes.welcomeScreen:
+        return _buildRoute(const WelcomeScreen(), settings);
+      case Routes.providerRoleSelection:
+        return _buildRoute(const ProviderRoleSelectionScreen(), settings);
       case Routes.authRoleSelection:
-        return _buildRoute(const AuthRoleSelectionScreen(), settings);
+        // Legacy route — keep working by showing the new welcome screen.
+        return _buildRoute(const WelcomeScreen(), settings);
       case Routes.loginScreen:
         return _buildRoute(const LoginScreen(), settings);
       case Routes.loggedOutScreen:

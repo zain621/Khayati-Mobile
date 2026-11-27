@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
+import 'package:app_mobile/core/util/guest_access.dart';
 import 'package:app_mobile/features/providers/common_features/chat/domain/model/conversation_model.dart';
 import 'package:app_mobile/features/providers/common_features/chat/domain/use_case/get_conversations_use_case.dart';
 
@@ -33,10 +34,17 @@ class UserConversationsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchConversations();
+    if (GuestAccess.isLoggedIn) {
+      fetchConversations();
+    }
   }
 
   Future<void> fetchConversations() async {
+    if (!GuestAccess.isLoggedIn) {
+      conversations.clear();
+      isLoading.value = false;
+      return;
+    }
     isLoading.value = true;
 
     final result = await _getConversationsUseCase.execute();

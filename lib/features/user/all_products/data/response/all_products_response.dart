@@ -99,6 +99,12 @@ class ProductItemResponse {
   @JsonKey(name: ResponseConstants.categoryName)
   String? categoryName;
 
+  @JsonKey(name: 'clothingTypeId')
+  String? clothingTypeId;
+
+  @JsonKey(name: 'clothingTypeName')
+  String? clothingTypeName;
+
   @JsonKey(name: ResponseConstants.productStatus)
   String? status;
 
@@ -119,6 +125,8 @@ class ProductItemResponse {
     this.isAvailable,
     this.categoryId,
     this.categoryName,
+    this.clothingTypeId,
+    this.clothingTypeName,
     this.status,
   });
 

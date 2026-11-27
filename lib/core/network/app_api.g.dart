@@ -198,12 +198,18 @@ class _AppService implements AppService {
     int page,
     int perPage,
     String? shopSearch,
+    String? categoryId,
+    String? clothingTypeId,
   ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'page': page,
       r'per_page': perPage,
+      r'limit': perPage,
       r'shopSearch': shopSearch,
+      r'search': shopSearch,
+      r'categoryId': categoryId,
+      r'clothingTypeId': clothingTypeId,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};

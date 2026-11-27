@@ -1,4 +1,5 @@
 import 'package:app_mobile/core/extensions/extensions.dart';
+import 'package:app_mobile/features/user/shops/utils/shop_visibility.dart';
 import '../response/home_response.dart';
 import '../response/nearby_tailors_response.dart';
 import '../../domain/model/home_model.dart';
@@ -45,7 +46,7 @@ extension HomeShopMapper on HomeShopResponse {
     return HomeShopModel(
       id: id.onNull(),
       name: name.onNull(),
-      imageUrl: imageUrl,
+      imageUrl: ShopVisibility.resolveImageUrl(imageUrl: imageUrl),
       productsCount: productsCount ?? 0,
       rating: (rating as num?)?.toDouble() ?? 0.0,
       ratersCount: ratersCount ?? 0,

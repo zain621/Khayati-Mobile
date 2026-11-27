@@ -10,24 +10,24 @@ class LocaleSettings {
 
   LocaleSettings() : settingsPrefs = instance<AppSettingsPrefs>();
 
-  /// All locales the app can load (includes Urdu for visitors).
+  /// All locales the app can load (includes Urdu for partner providers).
   static const Map<String, String> languages = {
     Constants.english: Constants.englishName,
     Constants.arabic: Constants.arabicName,
     Constants.urdu: Constants.urduName,
   };
 
-  /// Tailor / provider language set.
+  /// Tailor / partner: English, Arabic, Urdu.
   static const Map<String, String> tailorLanguages = {
     Constants.english: Constants.englishName,
     Constants.arabic: Constants.arabicName,
+    Constants.urdu: Constants.urduName,
   };
 
-  /// Visitor / customer language set.
+  /// Customer / visitor: English, Arabic only — Urdu removed.
   static const Map<String, String> visitorLanguages = {
     Constants.english: Constants.englishName,
     Constants.arabic: Constants.arabicName,
-    Constants.urdu: Constants.urduName,
   };
 
   List<Locale> get locales => languages.keys.map((e) => Locale(e)).toList();

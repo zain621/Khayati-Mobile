@@ -118,6 +118,8 @@ abstract class AppService {
     @Query('page') int page,
     @Query('per_page') int perPage,
     @Query('shopSearch') String? shopSearch,
+    @Query('categoryId') String? categoryId,
+    @Query('clothingTypeId') String? clothingTypeId,
   );
 
   @GET(RequestConstantsEndpoints.getTopShops)

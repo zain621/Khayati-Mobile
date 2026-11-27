@@ -1,6 +1,7 @@
 /// Status of a product in the manager.
 enum ProductStatus {
   active,
+  pending,
   inactive,
   outOfStock;
 
@@ -9,6 +10,8 @@ enum ProductStatus {
     switch (status.toLowerCase()) {
       case 'active':
         return ProductStatus.active;
+      case 'pending':
+        return ProductStatus.pending;
       case 'inactive':
       case 'stopped':
         return ProductStatus.inactive;
@@ -16,7 +19,8 @@ enum ProductStatus {
       case 'outofstock':
         return ProductStatus.outOfStock;
       default:
-        return ProductStatus.active;
+        // Unknown statuses stay non-live (never treat as active).
+        return ProductStatus.pending;
     }
   }
 }
@@ -51,14 +55,31 @@ class ProductVariantModel {
   });
 }
 
+/// Id + display label for category clothing types or sizes from API.
+class ProductCategoryOptionModel {
+  final String id;
+  final String name;
+
+  const ProductCategoryOptionModel({
+    required this.id,
+    required this.name,
+  });
+}
+
 /// Model representing product category.
 class ProductCategoryModel {
   final String id;
   final String name;
+  final List<ProductCategoryOptionModel> types;
+  final List<ProductCategoryOptionModel> sizes;
+  final String? sizeChartUrl;
 
   const ProductCategoryModel({
     required this.id,
     required this.name,
+    this.types = const [],
+    this.sizes = const [],
+    this.sizeChartUrl,
   });
 }
 

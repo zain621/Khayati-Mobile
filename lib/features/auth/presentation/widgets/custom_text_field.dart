@@ -26,6 +26,11 @@ class CustomTextField extends StatefulWidget {
   /// Called when the phone field text changes (after optional country auto-detect).
   final ValueChanged<String>? onPhoneChanged;
   final String initialCountryCode;
+  /// Green selected look (e.g. map location confirmed).
+  final bool highlightSuccess;
+  /// Red border when the field failed step validation.
+  final bool hasError;
+  final String? errorText;
 
   const CustomTextField({
     super.key,
@@ -43,6 +48,9 @@ class CustomTextField extends StatefulWidget {
     this.onCountryCodeChanged,
     this.onPhoneChanged,
     this.initialCountryCode = '+971',
+    this.highlightSuccess = false,
+    this.hasError = false,
+    this.errorText,
   });
 
   @override
@@ -190,18 +198,40 @@ class _CustomTextFieldState extends State<CustomTextField> {
     );
   }
 
+  Widget _buildLabel() {
+    final raw = widget.label.trim();
+    final required = raw.endsWith('*');
+    final text = required
+        ? raw.substring(0, raw.length - 1).trimRight()
+        : raw;
+    return RichText(
+      text: TextSpan(
+        style: getBoldTextStyle(
+          fontSize: ManagerFontSize.s13,
+          color: ManagerColors.primaryColor,
+        ),
+        children: [
+          TextSpan(text: text),
+          if (required)
+            const TextSpan(
+              text: ' *',
+              style: TextStyle(
+                color: Colors.red,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final idleBorder = ManagerColors.primaryColor.withOpacity(0.35);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.label,
-          style: getRegularTextStyle(
-            fontSize: ManagerFontSize.s14,
-            color: ManagerColors.greyWhiteColor,
-          ),
-        ),
+        _buildLabel(),
         SizedBox(height: ManagerHeight.h8),
         Directionality(
           textDirection:
@@ -242,20 +272,33 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   : null,
               suffixIcon: _buildSuffixIcon(),
               filled: true,
-              fillColor: ManagerColors.white,
+              fillColor: widget.hasError
+                  ? ManagerColors.redNew.withOpacity(0.04)
+                  : widget.highlightSuccess
+                      ? ManagerColors.primaryColor.withOpacity(0.06)
+                      : ManagerColors.white,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: ManagerWidth.w16,
                 vertical: ManagerHeight.h14,
               ),
-              border:
-                  _buildBorder(ManagerColors.greyWhiteColor.withOpacity(0.3)),
-              enabledBorder:
-                  _buildBorder(ManagerColors.greyWhiteColor.withOpacity(0.3)),
-              focusedBorder:
-                  _buildBorder(ManagerColors.primaryColor, width: 1.2),
+              border: _buildBorder(
+                widget.hasError ? ManagerColors.redNew : idleBorder,
+                width: widget.hasError ? 1.4 : 1.0,
+              ),
+              enabledBorder: _buildBorder(
+                widget.hasError ? ManagerColors.redNew : idleBorder,
+                width: widget.hasError ? 1.4 : 1.0,
+              ),
+              focusedBorder: _buildBorder(
+                widget.hasError
+                    ? ManagerColors.redNew
+                    : ManagerColors.primaryColor,
+                width: 1.5,
+              ),
               errorBorder: _buildBorder(ManagerColors.redNew),
               focusedErrorBorder:
                   _buildBorder(ManagerColors.redNew, width: 1.2),
+              errorText: widget.hasError ? widget.errorText : null,
             ),
           ),
         ),

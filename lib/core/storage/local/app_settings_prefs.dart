@@ -248,6 +248,39 @@ class AppSettingsPrefs {
 
   bool get isVisitorAudience => getAuthAudience() == 'visitor';
 
+  /// Guest browse mode — customer shell without authentication.
+  Future<void> setGuestMode(bool enabled) async {
+    await _sharedPreferences.setBool(SharedPrefsConstants.isGuest, enabled);
+  }
+
+  bool isGuestMode() {
+    return _sharedPreferences.getBool(SharedPrefsConstants.isGuest) ?? false;
+  }
+
+  Future<void> setPreferredProviderRoleIndex(int index) async {
+    await _sharedPreferences.setInt(
+      SharedPrefsConstants.preferredProviderRoleIndex,
+      index,
+    );
+  }
+
+  int? getPreferredProviderRoleIndex() {
+    if (!_sharedPreferences.containsKey(
+      SharedPrefsConstants.preferredProviderRoleIndex,
+    )) {
+      return null;
+    }
+    return _sharedPreferences.getInt(
+      SharedPrefsConstants.preferredProviderRoleIndex,
+    );
+  }
+
+  Future<void> clearPreferredProviderRoleIndex() async {
+    await _sharedPreferences.remove(
+      SharedPrefsConstants.preferredProviderRoleIndex,
+    );
+  }
+
   /// Clears all authentication-related data while preserving locale,
   /// onboarding, and the pre-login audience choice.
   Future<void> clearAuthData() async {

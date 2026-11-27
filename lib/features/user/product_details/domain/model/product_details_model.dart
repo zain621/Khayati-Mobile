@@ -1,3 +1,42 @@
+class ProductMeasurementFieldModel {
+  final String key;
+  final String label;
+  final String labelEn;
+  final String labelAr;
+
+  const ProductMeasurementFieldModel({
+    required this.key,
+    required this.label,
+    required this.labelEn,
+    required this.labelAr,
+  });
+
+  String localizedLabel(String languageCode) {
+    switch (languageCode) {
+      case 'ar':
+        return labelAr.isNotEmpty ? labelAr : label;
+      case 'en':
+        return labelEn.isNotEmpty ? labelEn : label;
+      default:
+        return label.isNotEmpty ? label : labelEn;
+    }
+  }
+}
+
+class ProductStandardSizeRowModel {
+  final String size;
+  final double chest;
+  final double waist;
+  final double hip;
+
+  const ProductStandardSizeRowModel({
+    required this.size,
+    required this.chest,
+    required this.waist,
+    required this.hip,
+  });
+}
+
 class ProductVariantModel {
   final String id;
   final String? color;
@@ -42,6 +81,10 @@ class ProductDetailsModel {
   final int ratersCount;
   final bool isBestSelling;
   final String? createdAt;
+  final String? sizeChartUrl;
+  final Map<String, String> colorSizeCharts;
+  final List<ProductMeasurementFieldModel> measurementFields;
+  final List<ProductStandardSizeRowModel> standardSizeChart;
 
   const ProductDetailsModel({
     required this.id,
@@ -64,7 +107,13 @@ class ProductDetailsModel {
     required this.ratersCount,
     required this.isBestSelling,
     this.createdAt,
+    this.sizeChartUrl,
+    this.colorSizeCharts = const {},
+    this.measurementFields = const [],
+    this.standardSizeChart = const [],
   });
+
+  bool get supportsCustomSize => measurementFields.isNotEmpty;
 
   List<String> get availableColors => variants
       .where((v) => v.isAvailable && v.color != null)
@@ -77,11 +126,37 @@ class ProductDetailsModel {
       .map((v) => v.size!)
       .toList();
 
+  /// Prefer per-color chart when present; otherwise product/category fallback.
+  String? sizeChartUrlForColor(String? color) {
+    if (color != null && color.trim().isNotEmpty) {
+      final exact = colorSizeCharts[color];
+      if (exact != null && exact.isNotEmpty) return exact;
+      final lower = color.toLowerCase();
+      for (final entry in colorSizeCharts.entries) {
+        if (entry.key.toLowerCase() == lower && entry.value.isNotEmpty) {
+          return entry.value;
+        }
+      }
+    }
+    return sizeChartUrl;
+  }
+
   ProductVariantModel? findVariant(String? color, String? size) {
     if (color == null || size == null) return null;
     try {
       return variants.firstWhere(
         (v) => v.color == color && v.size == size,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  ProductVariantModel? firstInStockVariantForColor(String? color) {
+    if (color == null) return null;
+    try {
+      return variants.firstWhere(
+        (v) => v.color == color && v.isAvailable,
       );
     } catch (_) {
       return null;

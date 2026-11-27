@@ -111,6 +111,8 @@ class ManagerStrings {
   // Customer Register Screen
   static String get registerTitle => tr('registerTitle');
   static String get registerSubTitle => tr('registerSubTitle');
+  static String get registerPhotoLabel => tr('registerPhotoLabel');
+  static String get registerPhotoHint => tr('registerPhotoHint');
   static String get registerFullNameLabel => tr('registerFullNameLabel');
   static String get registerFullNameHint => tr('registerFullNameHint');
   static String get registerPhoneLabel => tr('registerPhoneLabel');
@@ -257,6 +259,32 @@ class ManagerStrings {
   static String get authFooterRememberPassword => tr('authFooterRememberPassword');
   static String get authFooterLogin => tr('authFooterLogin');
 
+  // Welcome Screen
+  static String get welcomeTitle => tr('welcomeTitle');
+  static String get welcomeSubtitle => tr('welcomeSubtitle');
+  static String get welcomeBrandTagline => tr('welcomeBrandTagline');
+  static String get welcomeCardDescription => tr('welcomeCardDescription');
+  static String get welcomeLoginButton => tr('welcomeLoginButton');
+  static String get welcomeContinueAsGuest => tr('welcomeContinueAsGuest');
+  static String get welcomePartnerPrompt => tr('welcomePartnerPrompt');
+  static String get welcomeJoinAsPartner => tr('welcomeJoinAsPartner');
+  static String get welcomePartnerRoleTitle => tr('welcomePartnerRoleTitle');
+  static String get welcomePartnerRoleSubtitle => tr('welcomePartnerRoleSubtitle');
+  static String get guestAuthRequiredTitle => tr('guestAuthRequiredTitle');
+  static String get guestAuthRequiredMessage => tr('guestAuthRequiredMessage');
+  static String get guestAuthSignIn => tr('guestAuthSignIn');
+  static String get guestAuthSignUp => tr('guestAuthSignUp');
+  static String get guestBrowseTitle => tr('guestBrowseTitle');
+  static String get guestBrowseName => tr('guestBrowseName');
+  static String get guestHomeBannerTitle => tr('guestHomeBannerTitle');
+  static String get guestHomeBannerSubtitle => tr('guestHomeBannerSubtitle');
+  static String get guestHomeBannerCta => tr('guestHomeBannerCta');
+  static String get guestLockedOrdersTitle => tr('guestLockedOrdersTitle');
+  static String get guestLockedOrdersMessage => tr('guestLockedOrdersMessage');
+  static String get guestLockedMessagesTitle => tr('guestLockedMessagesTitle');
+  static String get guestLockedMessagesMessage =>
+      tr('guestLockedMessagesMessage');
+
   // Choose Account Type Screen
   static String get chooseAccountTitle => tr('chooseAccountTitle');
   static String get chooseAccountSubTitle1 => tr('chooseAccountSubTitle1');
@@ -353,6 +381,8 @@ class ManagerStrings {
   static String get mapPickerTitle => tr('mapPickerTitle');
   static String get mapPickerConfirm => tr('mapPickerConfirm');
   static String get mapPickerLocationSelected => tr('mapPickerLocationSelected');
+  static String get mapPickerLocationSelectedShort =>
+      tr('mapPickerLocationSelectedShort');
 
   /// Config Strings
   static String get noRouteFound => tr('noRouteFound');
@@ -489,8 +519,13 @@ class ManagerStrings {
   static String get managerProductsFilterInactive => tr('managerProductsFilterInactive');
   static String get managerProductsFilterOutOfStock => tr('managerProductsFilterOutOfStock');
   static String get managerProductsStatusActive => tr('managerProductsStatusActive');
+  static String get managerProductsStatusPending => tr('managerProductsStatusPending');
   static String get managerProductsStatusInactive => tr('managerProductsStatusInactive');
   static String get managerProductsStatusOutOfStock => tr('managerProductsStatusOutOfStock');
+  static String get managerProductsPendingApprovalMessage =>
+      tr('managerProductsPendingApprovalMessage');
+  static String get managerProductsPendingApprovalMessageEn =>
+      tr('managerProductsPendingApprovalMessageEn');
   static String get managerProductsColors => tr('managerProductsColors');
   static String get managerProductsSizes => tr('managerProductsSizes');
   static String get managerProductsStock => tr('managerProductsStock');
@@ -552,6 +587,11 @@ class ManagerStrings {
   static String get addProductNameHint                  => tr('addProductNameHint');
   // Category
   static String get addProductCategoryHint              => tr('addProductCategoryHint');
+  static String get addProductClothingType              => tr('addProductClothingType');
+  static String get addProductClothingTypeHint          => tr('addProductClothingTypeHint');
+  static String get addProductSizeChartOptional         => tr('addProductSizeChartOptional');
+  static String get addProductSizeChartTip              => tr('addProductSizeChartTip');
+  static String get addProductSizeChartUpload           => tr('addProductSizeChartUpload');
   static String get addProductNoCategoriesYet           => tr('addProductNoCategoriesYet');
   // Price
   static String get addProductPriceLabel                => tr('addProductPriceLabel');
@@ -1544,6 +1584,10 @@ class ManagerStrings {
   static String get productDetailsTitle         => tr('productDetailsTitle');
   static String get productDetailsColor         => tr('productDetailsColor');
   static String get productDetailsSize          => tr('productDetailsSize');
+  static String get productDetailsSizeChart     => tr('productDetailsSizeChart');
+  static String get productDetailsSizeStandard  => tr('productDetailsSizeStandard');
+  static String get productDetailsSizeCustom    => tr('productDetailsSizeCustom');
+  static String get productDetailsCmUnit        => tr('productDetailsCmUnit');
   static String get productDetailsQty           => tr('productDetailsQty');
   static String get productDetailsAddToCart     => tr('productDetailsAddToCart');
   static String get productDetailsFeatures      => tr('productDetailsFeatures');
@@ -1638,6 +1682,10 @@ class ManagerStrings {
   static String get allProductsCurrency       => tr('allProductsCurrency');
   static String get allProductsBestSelling    => tr('allProductsBestSelling');
   static String get allProductsDiscount       => tr('allProductsDiscount');
+  static String get allProductsCategory       => tr('allProductsCategory');
+  static String get allProductsType           => tr('allProductsType');
+  static String get allProductsAllCategories  => tr('allProductsAllCategories');
+  static String get allProductsAllTypes       => tr('allProductsAllTypes');
 
   static String get shopBadge => tr('shopBadge');
   static String get provenExperience => tr('provenExperience');

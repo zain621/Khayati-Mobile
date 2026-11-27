@@ -48,11 +48,15 @@ class HomeProductsGridWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Section title
-              Text(
-                ManagerStrings.userHomeLatestProductsTitle,
-                style: getBoldTextStyle(
-                  fontSize: ManagerFontSize.s16,
-                  color: ManagerColors.black,
+              Expanded(
+                child: Text(
+                  ManagerStrings.userHomeLatestProductsTitle,
+                  style: getBoldTextStyle(
+                    fontSize: ManagerFontSize.s16,
+                    color: ManagerColors.black,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
 

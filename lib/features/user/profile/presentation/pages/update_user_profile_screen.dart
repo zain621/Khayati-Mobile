@@ -395,13 +395,16 @@ class _AvatarSection extends StatelessWidget {
     );
   }
 
-  /// Default profile image — shown on error or when no URL is provided.
+  /// Neutral placeholder — no default stock profile photo.
   Widget _defaultImage() {
-    return Image.asset(
-      ManagerImages.defaultProfileImage,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
+    return Container(
+      color: ManagerColors.primaryColor.withOpacity(0.08),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.person_rounded,
+        color: ManagerColors.primaryColor.withOpacity(0.55),
+        size: ManagerWidth.w48,
+      ),
     );
   }
 }

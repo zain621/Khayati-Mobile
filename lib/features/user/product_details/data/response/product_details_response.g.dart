@@ -63,6 +63,18 @@ ProductDetailsDataResponse _$ProductDetailsDataResponseFromJson(
       isBestSelling: json['isBestSelling'] as bool?,
       createdAt: json['createdAt'] as String?,
       updatedAt: json['updatedAt'] as String?,
+      sizeChartUrl: json['sizeChartUrl'] as String?,
+      colorSizeCharts: (json['colorSizeCharts'] as Map<String, dynamic>?)?.map(
+        (key, value) => MapEntry(key, value),
+      ),
+      measurementFields: (json['measurementFields'] as List<dynamic>?)
+          ?.map((e) =>
+              ProductMeasurementFieldResponse.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      standardSizeChart: (json['standardSizeChart'] as List<dynamic>?)
+          ?.map((e) =>
+              ProductStandardSizeRowResponse.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
 Map<String, dynamic> _$ProductDetailsDataResponseToJson(
@@ -89,6 +101,46 @@ Map<String, dynamic> _$ProductDetailsDataResponseToJson(
       'isBestSelling': instance.isBestSelling,
       'createdAt': instance.createdAt,
       'updatedAt': instance.updatedAt,
+      'sizeChartUrl': instance.sizeChartUrl,
+      'colorSizeCharts': instance.colorSizeCharts,
+      'measurementFields': instance.measurementFields,
+      'standardSizeChart': instance.standardSizeChart,
+    };
+
+ProductMeasurementFieldResponse _$ProductMeasurementFieldResponseFromJson(
+        Map<String, dynamic> json) =>
+    ProductMeasurementFieldResponse(
+      key: json['key'] as String?,
+      label: json['label'] as String?,
+      labelEn: json['labelEn'] as String?,
+      labelAr: json['labelAr'] as String?,
+    );
+
+Map<String, dynamic> _$ProductMeasurementFieldResponseToJson(
+        ProductMeasurementFieldResponse instance) =>
+    <String, dynamic>{
+      'key': instance.key,
+      'label': instance.label,
+      'labelEn': instance.labelEn,
+      'labelAr': instance.labelAr,
+    };
+
+ProductStandardSizeRowResponse _$ProductStandardSizeRowResponseFromJson(
+        Map<String, dynamic> json) =>
+    ProductStandardSizeRowResponse(
+      size: json['size'] as String?,
+      chest: json['chest'] as num?,
+      waist: json['waist'] as num?,
+      hip: json['hip'] as num?,
+    );
+
+Map<String, dynamic> _$ProductStandardSizeRowResponseToJson(
+        ProductStandardSizeRowResponse instance) =>
+    <String, dynamic>{
+      'size': instance.size,
+      'chest': instance.chest,
+      'waist': instance.waist,
+      'hip': instance.hip,
     };
 
 ProductCategoryResponse _$ProductCategoryResponseFromJson(

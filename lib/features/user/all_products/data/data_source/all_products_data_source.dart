@@ -6,6 +6,8 @@ abstract class AllProductsDataSource {
     required int page,
     required int perPage,
     String? shopSearch,
+    String? categoryId,
+    String? clothingTypeId,
   });
 }
 
@@ -19,6 +21,14 @@ class AllProductsDataSourceImplement implements AllProductsDataSource {
     required int page,
     required int perPage,
     String? shopSearch,
+    String? categoryId,
+    String? clothingTypeId,
   }) =>
-      _appService.getAllProducts(page, perPage, shopSearch);
+      _appService.getAllProducts(
+        page,
+        perPage,
+        shopSearch,
+        categoryId,
+        clothingTypeId,
+      );
 }

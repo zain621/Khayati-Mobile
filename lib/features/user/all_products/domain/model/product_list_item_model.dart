@@ -15,6 +15,8 @@ class ProductListItemModel {
   final bool isAvailable;
   final String categoryId;
   final String categoryName;
+  final String? clothingTypeId;
+  final String? clothingTypeName;
   final String status;
 
   const ProductListItemModel({
@@ -34,6 +36,8 @@ class ProductListItemModel {
     required this.isAvailable,
     required this.categoryId,
     required this.categoryName,
+    this.clothingTypeId,
+    this.clothingTypeName,
     required this.status,
   });
 

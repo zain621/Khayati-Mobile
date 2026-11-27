@@ -1,3 +1,5 @@
+import 'package:app_mobile/constants/di/dependency_injection.dart';
+import 'package:app_mobile/core/storage/local/app_settings_prefs.dart';
 import 'package:get/get.dart';
 import 'package:app_mobile/core/error_handler/failure.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
@@ -24,6 +26,9 @@ class LoyaltyController extends GetxController {
     this._getUnusedCodesUseCase,
   );
 
+  bool get _isAuthenticated =>
+      instance<AppSettingsPrefs>().getUserLoggedIn();
+
   final RxBool isLoadingPoints = false.obs;
   final RxBool isLoadingRewards = false.obs;
   final RxBool isLoadingUnusedCodes = false.obs;
@@ -42,7 +47,22 @@ class LoyaltyController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    Future.wait([
+    // Guests: no loyalty API calls (avoids 401).
+    // Logged-in users: load all loyalty endpoints.
+    if (_isAuthenticated) {
+      loadAuthenticatedData();
+    } else {
+      loyaltyPoints.value = LoyaltyPointsModel(points: 0);
+    }
+  }
+
+  /// Call after login / when opening home as an authenticated user.
+  Future<void> loadAuthenticatedData() async {
+    if (!_isAuthenticated) {
+      loyaltyPoints.value = LoyaltyPointsModel(points: 0);
+      return;
+    }
+    await Future.wait([
       fetchLoyaltyPoints(),
       fetchLoyaltyRewards(),
       fetchUnusedCodes(),
@@ -53,6 +73,10 @@ class LoyaltyController extends GetxController {
   // Fetch loyalty points
   // ─────────────────────────────────────────────────────────────────────────
   Future<void> fetchLoyaltyPoints() async {
+    if (!_isAuthenticated) {
+      loyaltyPoints.value = LoyaltyPointsModel(points: 0);
+      return;
+    }
     isLoadingPoints.value = true;
     try {
       final result = await _getLoyaltyPointsUseCase.execute();
@@ -69,6 +93,7 @@ class LoyaltyController extends GetxController {
   // Fetch loyalty rewards
   // ─────────────────────────────────────────────────────────────────────────
   Future<void> fetchLoyaltyRewards() async {
+    if (!_isAuthenticated) return;
     isLoadingRewards.value = true;
     try {
       final result = await _getLoyaltyRewardsUseCase.execute();
@@ -85,6 +110,7 @@ class LoyaltyController extends GetxController {
   // Fetch unused codes
   // ─────────────────────────────────────────────────────────────────────────
   Future<void> fetchUnusedCodes() async {
+    if (!_isAuthenticated) return;
     isLoadingUnusedCodes.value = true;
     try {
       final result = await _getUnusedCodesUseCase.execute();

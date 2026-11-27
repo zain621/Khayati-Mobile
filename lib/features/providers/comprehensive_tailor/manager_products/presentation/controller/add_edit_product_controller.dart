@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:app_mobile/constants/di/dependency_injection.dart';
+import 'package:app_mobile/constants/request_constants/request_constants_endpoints.dart';
 import 'package:app_mobile/core/network/app_api.dart';
+import 'package:app_mobile/core/network/dio_factory.dart';
 import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/service/translation_service.dart';
+import 'package:app_mobile/core/storage/local/app_settings_prefs.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -117,6 +120,10 @@ class AddEditProductController extends GetxController {
   final categories           = <ProductCategoryModel>[].obs;
   final selectedCategoryId   = ''.obs;
   final selectedCategoryName = ''.obs;
+  final selectedClothingTypeId = ''.obs;
+
+  /// Optional product-level size chart image (create / update upload).
+  final sizeChartImage = Rxn<XFile>();
 
   // Edit mode — existing data from API
   final existingVariants  = <ProductVariantModel>[].obs;
@@ -131,26 +138,88 @@ class AddEditProductController extends GetxController {
     if (isEditMode) _loadProductDetails();
   }
 
+  ProductCategoryModel? get selectedCategory => categories.firstWhereOrNull(
+        (c) => c.id == selectedCategoryId.value,
+      );
+
+  /// Sizes for the selected category, or [kAvailableSizes] when none defined.
+  List<String> get availableSizes {
+    final fromCategory = selectedCategory?.sizes
+            .map((s) => s.name)
+            .where((n) => n.isNotEmpty)
+            .toList() ??
+        [];
+    if (fromCategory.isNotEmpty) return fromCategory;
+    return kAvailableSizes;
+  }
+
+  List<ProductCategoryOptionModel> get availableClothingTypes =>
+      selectedCategory?.types ?? const [];
+
   // ─── Categories ──────────────────────────────────────────────────────────
+
+  static List<ProductCategoryOptionModel> _parseCategoryOptions(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw
+        .map((item) {
+          if (item is! Map) return null;
+          final id = (item['id'] ?? '').toString();
+          final name = (item['name'] ??
+                  item['nameEn'] ??
+                  item['nameAr'] ??
+                  item['displayName'] ??
+                  '')
+              .toString();
+          if (id.isEmpty || name.isEmpty) return null;
+          return ProductCategoryOptionModel(id: id, name: name);
+        })
+        .whereType<ProductCategoryOptionModel>()
+        .toList();
+  }
 
   Future<void> _fetchCategories() async {
     isLoadingCategories.value = true;
     try {
-      final response = await instance<AppService>().getCategories();
-      if (response.data?.items != null) {
-        categories.assignAll(
-          response.data!.items!
-              .map((c) => ProductCategoryModel(id: c.id ?? '', name: c.name ?? ''))
-              .toList(),
-        );
-        if (isEditMode) {
-          final cat = categories.firstWhereOrNull(
-            (c) => c.id == editProduct!.categoryId,
+      // Same admin-created categories as website/vendor web (role-scoped list).
+      final prefs = instance<AppSettingsPrefs>();
+      final role = prefs.getUserRole();
+      final path = role == 'comprehensive_tailor'
+          ? RequestConstantsEndpoints.getComprehensiveCategories
+          : RequestConstantsEndpoints.getShopOwnerCategories;
+
+      final dio = await DioFactory().getDio();
+      final raw = await dio.get(path);
+      final body = raw.data;
+      final data = body is Map ? body['data'] ?? body : body;
+      final items = data is Map
+          ? (data['items'] as List?) ?? (data['categories'] as List?) ?? []
+          : (data is List ? data : <dynamic>[]);
+
+      categories.assignAll(
+        items.map((c) {
+          final map = c as Map;
+          return ProductCategoryModel(
+            id: (map['id'] ?? '').toString(),
+            name: (map['name'] ??
+                    map['displayName'] ??
+                    map['nameEn'] ??
+                    map['nameAr'] ??
+                    '')
+                .toString(),
+            types: _parseCategoryOptions(map['types']),
+            sizes: _parseCategoryOptions(map['sizes']),
+            sizeChartUrl: map['sizeChartUrl']?.toString(),
           );
-          if (cat != null) {
-            selectedCategoryId.value   = cat.id;
-            selectedCategoryName.value = cat.name;
-          }
+        }).where((c) => c.id.isNotEmpty).toList(),
+      );
+
+      if (isEditMode) {
+        final cat = categories.firstWhereOrNull(
+          (c) => c.id == editProduct!.categoryId,
+        );
+        if (cat != null) {
+          selectedCategoryId.value = cat.id;
+          selectedCategoryName.value = cat.name;
         }
       }
     } catch (_) {
@@ -161,9 +230,46 @@ class AddEditProductController extends GetxController {
   }
 
   void selectCategory(ProductCategoryModel cat) {
-    selectedCategoryId.value   = cat.id;
+    final changed = selectedCategoryId.value != cat.id;
+    selectedCategoryId.value = cat.id;
     selectedCategoryName.value = cat.name;
+    if (changed) {
+      selectedClothingTypeId.value = '';
+      _pruneSizesToAvailable(availableSizes);
+    }
   }
+
+  void selectClothingType(String? typeId) {
+    selectedClothingTypeId.value = typeId ?? '';
+  }
+
+  void _pruneSizesToAvailable(List<String> allowed) {
+    if (allowed.isEmpty) return;
+    final allowedSet = allowed.toSet();
+    selectedSizes.removeWhere((s) => !allowedSet.contains(s));
+    variantQuantities.removeWhere((key, _) {
+      final size = key.split('|').last;
+      return !allowedSet.contains(size);
+    });
+  }
+
+  Future<void> pickSizeChartImage() async {
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (image != null) sizeChartImage.value = image;
+    } catch (_) {
+      AppSnackbar.error(
+        ManagerStrings.addProductValidationImages,
+        englishMessage: ManagerStrings.addProductValidationImagesEn,
+      );
+    }
+  }
+
+  void clearSizeChartImage() => sizeChartImage.value = null;
 
   // ─── Load product details (edit mode) ───────────────────────────────────
 
@@ -456,6 +562,9 @@ class AddEditProductController extends GetxController {
     fields.add(MapEntry('nameEn', nameEnCtrl.text.trim()));
     fields.add(MapEntry('nameUr', nameUrCtrl.text.trim()));
     fields.add(MapEntry('categoryId', selectedCategoryId.value));
+    if (selectedClothingTypeId.value.isNotEmpty) {
+      fields.add(MapEntry('clothingTypeId', selectedClothingTypeId.value));
+    }
     fields.add(MapEntry('price', priceCtrl.text.trim()));
 
     final origPrice = originalPriceCtrl.text.trim();
@@ -497,6 +606,10 @@ class AddEditProductController extends GetxController {
     final files = <MapEntry<String, MultipartFile>>[];
     for (final image in newImages) {
       files.add(MapEntry('images', await _compressToMultipart(image)));
+    }
+    final chart = sizeChartImage.value;
+    if (chart != null) {
+      files.add(MapEntry('sizeChart', await _compressToMultipart(chart)));
     }
 
     return FormData()

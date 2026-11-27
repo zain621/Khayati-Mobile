@@ -1309,6 +1309,159 @@ class _ContactShopCtaState extends State<_ContactShopCta>
   }
 }
 
+void _showSizeChartDialog(
+  BuildContext context, {
+  String? imageUrl,
+  List<ProductStandardSizeRowModel> standardChart = const [],
+}) {
+  final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+  // Color/product chart image replaces the generic default table.
+  final hasTable = !hasImage && standardChart.isNotEmpty;
+  if (!hasImage && !hasTable) return;
+
+  showDialog<void>(
+    context: context,
+    barrierColor: Colors.black87,
+    builder: (ctx) {
+      final maxH = MediaQuery.of(ctx).size.height * 0.85;
+      return Center(
+        child: Dialog(
+          backgroundColor: ManagerColors.white,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: ManagerWidth.w16,
+            vertical: ManagerHeight.h24,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: maxH,
+              maxWidth: 520,
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: ManagerHeight.h40),
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      ManagerWidth.w12,
+                      0,
+                      ManagerWidth.w12,
+                      ManagerHeight.h12,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (hasImage)
+                          InteractiveViewer(
+                            minScale: 0.5,
+                            maxScale: 4,
+                            child: CachedNetworkImage(
+                              imageUrl: imageUrl,
+                              fit: BoxFit.contain,
+                              placeholder: (_, __) =>
+                                  const CircularProgressIndicator(
+                                color: ManagerColors.primaryColor,
+                              ),
+                              errorWidget: (_, __, ___) => Icon(
+                                Icons.broken_image_outlined,
+                                color: ManagerColors.greyWhiteColor,
+                                size: ManagerWidth.w48,
+                              ),
+                            ),
+                          ),
+                        if (hasTable)
+                          _StandardSizeChartTable(rows: standardChart),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: IconButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: ManagerColors.black,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _StandardSizeChartTable extends StatelessWidget {
+  final List<ProductStandardSizeRowModel> rows;
+
+  const _StandardSizeChartTable({required this.rows});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(ManagerWidth.w12),
+      decoration: BoxDecoration(
+        color: ManagerColors.white,
+        borderRadius: BorderRadius.circular(ManagerRadius.r12),
+      ),
+      child: Table(
+        border: TableBorder.all(
+          color: ManagerColors.primaryColor.withOpacity(0.15),
+        ),
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          TableRow(
+            decoration: BoxDecoration(
+              color: ManagerColors.primaryColor.withOpacity(0.08),
+            ),
+            children: [
+              _tableCell(ManagerStrings.productDetailsSize, isHeader: true),
+              _tableCell('Chest', isHeader: true),
+              _tableCell('Waist', isHeader: true),
+              _tableCell('Hip', isHeader: true),
+            ],
+          ),
+          ...rows.map(
+            (r) => TableRow(
+              children: [
+                _tableCell(r.size),
+                _tableCell(r.chest.toStringAsFixed(0)),
+                _tableCell(r.waist.toStringAsFixed(0)),
+                _tableCell(r.hip.toStringAsFixed(0)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tableCell(String text, {bool isHeader = false}) {
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: ManagerWidth.w8,
+        vertical: ManagerHeight.h8,
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: isHeader
+            ? getBoldTextStyle(
+                fontSize: ManagerFontSize.s11,
+                color: ManagerColors.primaryColor,
+              )
+            : getRegularTextStyle(
+                fontSize: ManagerFontSize.s11,
+                color: ManagerColors.black,
+              ),
+      ),
+    );
+  }
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // VARIANT SELECTORS — color · size
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1334,6 +1487,8 @@ class _VariantSelectorsSection extends StatelessWidget {
         final selectedColor = controller.selectedColor.value;
         final selectedSize  = controller.selectedSize.value;
         final sizes         = controller.availableSizes;
+        final useCustom     = controller.useCustomSize.value;
+        final langCode      = Get.locale?.languageCode ?? 'en';
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1387,78 +1542,150 @@ class _VariantSelectorsSection extends StatelessWidget {
               }).toList(),
             ),
 
-            // Size selector (only when a color is selected)
-            if (selectedColor != null && sizes.isNotEmpty) ...[
+            // Size / measurements (when a color is selected)
+            if (selectedColor != null &&
+                (sizes.isNotEmpty || product.supportsCustomSize)) ...[
               SizedBox(height: ManagerHeight.h20),
               const Divider(height: 1, thickness: 1, color: _kDivider),
               SizedBox(height: ManagerHeight.h16),
-              _SectionHeader2(
-                title: ManagerStrings.productDetailsSize,
-                icon: Icons.straighten_outlined,
-              ),
-              SizedBox(height: ManagerHeight.h12),
-              Wrap(
-                spacing: ManagerWidth.w8,
-                runSpacing: ManagerHeight.h8,
-                children: sizes.map((size) {
-                  final isSelected = size == selectedSize;
-                  return GestureDetector(
-                    onTap: () => controller.selectSize(size),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: ManagerWidth.w16,
-                        vertical: ManagerHeight.h8,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      ManagerStrings.productDetailsSize,
+                      style: getBoldTextStyle(
+                        fontSize: ManagerFontSize.s15,
+                        color: ManagerColors.black,
                       ),
-                      decoration: BoxDecoration(
-                        gradient: isSelected
-                            ? const LinearGradient(
-                                colors: [
-                                  ManagerColors.primaryColor,
-                                  _kPrimaryTeal
-                                ],
-                                begin: Alignment.centerRight,
-                                end: Alignment.centerLeft,
-                              )
-                            : null,
-                        color: isSelected
-                            ? null
-                            : ManagerColors.primaryColor.withOpacity(0.06),
-                        borderRadius:
-                            BorderRadius.circular(ManagerRadius.r8),
-                        border: isSelected
-                            ? null
-                            : Border.all(
-                                color: ManagerColors.primaryColor
-                                    .withOpacity(0.2)),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: ManagerColors.primaryColor
-                                      .withOpacity(0.3),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
-                            : null,
+                    ),
+                  ),
+                  if ((product
+                              .sizeChartUrlForColor(selectedColor)
+                              ?.isNotEmpty ??
+                          false) ||
+                      product.standardSizeChart.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () {
+                        final chartUrl =
+                            product.sizeChartUrlForColor(selectedColor);
+                        _showSizeChartDialog(
+                          context,
+                          imageUrl: chartUrl,
+                          // Only fall back to default table when no color chart.
+                          standardChart:
+                              (chartUrl != null && chartUrl.isNotEmpty)
+                                  ? const []
+                                  : product.standardSizeChart,
+                        );
+                      },
+                      icon: Icon(
+                        Icons.straighten_outlined,
+                        size: 18,
+                        color: ManagerColors.primaryColor,
                       ),
-                      child: Text(
-                        size,
+                      label: Text(
+                        ManagerStrings.productDetailsSizeChart,
                         style: getMediumTextStyle(
                           fontSize: ManagerFontSize.s13,
-                          color: isSelected
-                              ? Colors.white
-                              : ManagerColors.primaryColor,
+                          color: ManagerColors.primaryColor,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: ManagerWidth.w4,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                ],
+              ),
+              if (product.supportsCustomSize && sizes.isNotEmpty) ...[
+                SizedBox(height: ManagerHeight.h10),
+                _SizeModeToggle(
+                  useCustom: useCustom,
+                  onSelect: controller.setUseCustomSize,
+                ),
+              ],
+              SizedBox(height: ManagerHeight.h12),
+              if (useCustom && product.supportsCustomSize)
+                ...product.measurementFields.map((field) {
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: ManagerHeight.h10),
+                    child: TextField(
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (v) =>
+                          controller.setCustomMeasurementInput(field.key, v),
+                      decoration: InputDecoration(
+                        labelText: field.localizedLabel(langCode),
+                        suffixText: ManagerStrings.productDetailsCmUnit,
+                        filled: true,
+                        fillColor: ManagerColors.white,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(ManagerRadius.r8),
+                          borderSide: const BorderSide(color: Color(0xFFD9D4CC)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(ManagerRadius.r8),
+                          borderSide: const BorderSide(
+                            color: ManagerColors.primaryColor,
+                          ),
                         ),
                       ),
                     ),
                   );
-                }).toList(),
-              ),
+                })
+              else if (sizes.isNotEmpty)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: sizes.map((size) {
+                      final isSelected = size == selectedSize;
+                      return Padding(
+                        padding: EdgeInsets.only(right: ManagerWidth.w8),
+                        child: GestureDetector(
+                          onTap: () => controller.selectSize(size),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 48,
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? ManagerColors.primaryColor
+                                  : ManagerColors.white,
+                              borderRadius:
+                                  BorderRadius.circular(ManagerRadius.r8),
+                              border: Border.all(
+                                color: isSelected
+                                    ? ManagerColors.primaryColor
+                                    : const Color(0xFFD9D4CC),
+                              ),
+                            ),
+                            child: Text(
+                              size,
+                              style: getMediumTextStyle(
+                                fontSize: ManagerFontSize.s14,
+                                color: isSelected
+                                    ? Colors.white
+                                    : ManagerColors.black,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
             ],
 
             // Qty selector (only when variant is fully selected)
-            if (selectedColor != null && selectedSize != null) ...[
+            if (selectedColor != null &&
+                ((useCustom && controller.variantForCart != null) ||
+                    (!useCustom && selectedSize != null))) ...[
               SizedBox(height: ManagerHeight.h20),
               const Divider(height: 1, thickness: 1, color: _kDivider),
               SizedBox(height: ManagerHeight.h16),
@@ -1584,6 +1811,77 @@ class _VariantSelectorsSection extends StatelessWidget {
   }
 }
 
+class _SizeModeToggle extends StatelessWidget {
+  final bool useCustom;
+  final void Function(bool custom) onSelect;
+
+  const _SizeModeToggle({
+    required this.useCustom,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _modeChip(
+          label: ManagerStrings.productDetailsSizeStandard,
+          selected: !useCustom,
+          onTap: () => onSelect(false),
+        ),
+        SizedBox(width: ManagerWidth.w8),
+        _modeChip(
+          label: ManagerStrings.productDetailsSizeCustom,
+          selected: useCustom,
+          onTap: () => onSelect(true),
+        ),
+      ],
+    );
+  }
+
+  Widget _modeChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: EdgeInsets.symmetric(
+          horizontal: ManagerWidth.w14,
+          vertical: ManagerHeight.h8,
+        ),
+        decoration: BoxDecoration(
+          gradient: selected
+              ? const LinearGradient(
+                  colors: [ManagerColors.primaryColor, _kPrimaryTeal],
+                  begin: Alignment.centerRight,
+                  end: Alignment.centerLeft,
+                )
+              : null,
+          color: selected
+              ? null
+              : ManagerColors.primaryColor.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(ManagerRadius.r8),
+          border: selected
+              ? null
+              : Border.all(
+                  color: ManagerColors.primaryColor.withOpacity(0.2),
+                ),
+        ),
+        child: Text(
+          label,
+          style: getMediumTextStyle(
+            fontSize: ManagerFontSize.s12,
+            color: selected ? Colors.white : ManagerColors.primaryColor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SectionHeader2 extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -1626,7 +1924,7 @@ class _QuantityControl extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final qty     = controller.quantity.value;
-      final variant = controller.selectedVariant;
+      final variant = controller.variantForCart;
       final maxQty  = variant?.quantity ?? 0;
 
       return Row(
@@ -2006,7 +2304,7 @@ class _AddToCartBarState extends State<_AddToCartBar>
 
   void _onTap(CartController cartCtrl) {
     final ctrl    = widget.controller;
-    final variant = ctrl.selectedVariant;
+    final variant = ctrl.variantForCart;
 
     if (!ctrl.canAddToCart || variant == null) {
       // Show select-variant nudge
@@ -2027,6 +2325,7 @@ class _AddToCartBarState extends State<_AddToCartBar>
       productId: widget.product.id,
       variantId: variant.id,
       quantity: ctrl.quantity.value,
+      customMeasurements: ctrl.buildCustomMeasurementsPayload(),
     ).then((ok) {
       if (ok) cartCtrl.openCartAfterAdd();
     });

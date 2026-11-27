@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:app_mobile/core/util/app_snack_bar.dart';
+import 'package:app_mobile/core/util/guest_access.dart';
 import 'package:app_mobile/core/resources/manager_strings.dart';
+import 'package:app_mobile/features/user/shops/utils/women_wear_visibility.dart';
 import '../../domain/model/search_model.dart';
 import '../../domain/model/search_history_model.dart';
 import '../../domain/use_case/search_use_case.dart';
@@ -118,13 +120,47 @@ class SearchController extends GetxController {
     isSearching.value = true;
     final result = await _searchUseCase.execute(SearchParams(query: q, type: type));
     result.fold(
-      (failure) => AppSnackbar.error(failure.message),
-      (data) => results.value = data,
+      (failure) {
+        // Guests / missing token: never toast auth noise while browsing.
+        if (_isAuthFailure(failure.message)) return;
+        AppSnackbar.error(failure.message);
+      },
+      (data) {
+        final womenProducts = data.products
+            .where(
+              (p) => WomenWearVisibility.isVisible(
+                name: p.name,
+                categoryName: p.categoryName,
+              ),
+            )
+            .toList();
+        results.value = SearchModel(
+          query: data.query,
+          type: data.type,
+          counts: SearchCountsModel(
+            shops: data.counts.shops,
+            products: womenProducts.length,
+            tailors: data.counts.tailors,
+            total: data.counts.shops +
+                womenProducts.length +
+                data.counts.tailors,
+          ),
+          globalCounts: data.globalCounts,
+          products: womenProducts,
+          shops: data.shops,
+          tailors: data.tailors,
+        );
+      },
     );
     isSearching.value = false;
   }
 
   Future<void> loadHistory() async {
+    if (!GuestAccess.isLoggedIn) {
+      history.clear();
+      isLoadingHistory.value = false;
+      return;
+    }
     isLoadingHistory.value = true;
     final result = await _getHistoryUseCase.execute();
     result.fold(
@@ -135,9 +171,13 @@ class SearchController extends GetxController {
   }
 
   Future<void> deleteHistoryItem(String historyId) async {
+    if (!GuestAccess.isLoggedIn) return;
     final result = await _deleteHistoryItemUseCase.execute(historyId);
     result.fold(
-      (failure) => AppSnackbar.error(failure.message),
+      (failure) {
+        if (_isAuthFailure(failure.message)) return;
+        AppSnackbar.error(failure.message);
+      },
       (_) {
         history.removeWhere((e) => e.id == historyId);
         AppSnackbar.success(
@@ -149,10 +189,14 @@ class SearchController extends GetxController {
   }
 
   Future<void> clearHistory() async {
+    if (!GuestAccess.isLoggedIn) return;
     isDeletingAll.value = true;
     final result = await _clearHistoryUseCase.execute();
     result.fold(
-      (failure) => AppSnackbar.error(failure.message),
+      (failure) {
+        if (_isAuthFailure(failure.message)) return;
+        AppSnackbar.error(failure.message);
+      },
       (_) {
         history.clear();
         AppSnackbar.success(
@@ -162,5 +206,12 @@ class SearchController extends GetxController {
       },
     );
     isDeletingAll.value = false;
+  }
+
+  bool _isAuthFailure(String message) {
+    final normalized = message.toLowerCase();
+    return normalized.contains('authorization header') ||
+        normalized.contains('unauthorized') ||
+        normalized.contains('missing or invalid');
   }
 }

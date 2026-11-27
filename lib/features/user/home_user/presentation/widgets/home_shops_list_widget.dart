@@ -8,6 +8,7 @@ import 'package:app_mobile/core/resources/manager_styles.dart';
 import 'package:app_mobile/core/resources/manager_width.dart';
 import 'package:app_mobile/core/widgets/custom_svg_image.dart';
 import 'package:app_mobile/features/user/home_user/domain/model/home_model.dart';
+import 'package:app_mobile/features/user/shops/utils/shop_visibility.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
@@ -30,7 +31,9 @@ class HomeShopsListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<HomeShopModel> resolvedShops = shops ?? [];
+    final List<HomeShopModel> resolvedShops = (shops ?? [])
+        .where((s) => ShopVisibility.isVisibleShopName(s.name))
+        .toList();
 
     if (resolvedShops.isEmpty) return const SizedBox.shrink();
 
@@ -45,11 +48,15 @@ class HomeShopsListWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // Section title
-              Text(
-                ManagerStrings.userHomeShopsListTitle,
-                style: getBoldTextStyle(
-                  fontSize: ManagerFontSize.s16,
-                  color: ManagerColors.black,
+              Expanded(
+                child: Text(
+                  ManagerStrings.userHomeShopsListTitle,
+                  style: getBoldTextStyle(
+                    fontSize: ManagerFontSize.s16,
+                    color: ManagerColors.black,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               // See all button
@@ -236,17 +243,5 @@ class _LogoPlaceholder extends StatelessWidget {
 }
 
 String? _safeImageUrl(String? value) {
-  if (value == null) return null;
-
-  final normalized = value.trim();
-  if (normalized.isEmpty || normalized.toLowerCase() == 'null') {
-    return null;
-  }
-
-  final uri = Uri.tryParse(normalized);
-  if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
-    return null;
-  }
-
-  return normalized;
+  return ShopVisibility.resolveImageUrl(imageUrl: value);
 }

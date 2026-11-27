@@ -60,6 +60,8 @@ ProductItemResponse _$ProductItemResponseFromJson(Map<String, dynamic> json) =>
       isAvailable: json['isAvailable'] as bool?,
       categoryId: json['categoryId'] as String?,
       categoryName: json['categoryName'] as String?,
+      clothingTypeId: json['clothingTypeId'] as String?,
+      clothingTypeName: json['clothingTypeName'] as String?,
       status: json['status'] as String?,
     );
 
@@ -82,5 +84,7 @@ Map<String, dynamic> _$ProductItemResponseToJson(
       'isAvailable': instance.isAvailable,
       'categoryId': instance.categoryId,
       'categoryName': instance.categoryName,
+      'clothingTypeId': instance.clothingTypeId,
+      'clothingTypeName': instance.clothingTypeName,
       'status': instance.status,
     };

@@ -24,6 +24,8 @@ class ProductDetailsController extends GetxController {
   final Rxn<String> selectedColor = Rxn<String>();
   final Rxn<String> selectedSize = Rxn<String>();
   final RxInt quantity = 1.obs;
+  final RxBool useCustomSize = false.obs;
+  final RxMap<String, String> customMeasurementInputs = <String, String>{}.obs;
 
   @override
   void onInit() {
@@ -39,6 +41,8 @@ class ProductDetailsController extends GetxController {
         (Failure failure) => AppSnackbar.error(failure.message),
         (ProductDetailsModel data) {
           product.value = data;
+          customMeasurementInputs.clear();
+          useCustomSize.value = false;
           // Pre-select first available color
           if (data.availableColors.isNotEmpty) {
             selectedColor.value = data.availableColors.first;
@@ -62,8 +66,37 @@ class ProductDetailsController extends GetxController {
     quantity.value = 1;
   }
 
+  void setUseCustomSize(bool custom) {
+    useCustomSize.value = custom;
+    if (custom) {
+      selectedSize.value = null;
+    } else {
+      customMeasurementInputs.clear();
+    }
+    quantity.value = 1;
+  }
+
+  void setCustomMeasurementInput(String key, String value) {
+    customMeasurementInputs[key] = value;
+  }
+
+  Map<String, double>? buildCustomMeasurementsPayload() {
+    if (!useCustomSize.value) return null;
+    final fields = product.value?.measurementFields ?? [];
+    if (fields.isEmpty) return null;
+    final map = <String, double>{};
+    for (final field in fields) {
+      final raw = customMeasurementInputs[field.key]?.trim() ?? '';
+      if (raw.isEmpty) return null;
+      final parsed = double.tryParse(raw);
+      if (parsed == null || parsed <= 0) return null;
+      map[field.key] = parsed;
+    }
+    return map;
+  }
+
   void incrementQty() {
-    final variant = selectedVariant;
+    final variant = variantForCart;
     if (variant == null) return;
     if (quantity.value < variant.quantity) {
       quantity.value++;
@@ -77,10 +110,23 @@ class ProductDetailsController extends GetxController {
   ProductVariantModel? get selectedVariant =>
       product.value?.findVariant(selectedColor.value, selectedSize.value);
 
-  bool get canAddToCart =>
-      selectedColor.value != null &&
-      selectedSize.value != null &&
-      selectedVariant != null;
+  ProductVariantModel? get variantForCart {
+    final data = product.value;
+    if (data == null || selectedColor.value == null) return null;
+    if (useCustomSize.value) {
+      return data.firstInStockVariantForColor(selectedColor.value);
+    }
+    return selectedVariant;
+  }
+
+  bool get canAddToCart {
+    if (selectedColor.value == null) return false;
+    if (useCustomSize.value) {
+      return buildCustomMeasurementsPayload() != null &&
+          variantForCart != null;
+    }
+    return selectedSize.value != null && selectedVariant != null;
+  }
 
   List<String> get availableSizes =>
       product.value?.sizesForColor(selectedColor.value ?? '') ?? [];

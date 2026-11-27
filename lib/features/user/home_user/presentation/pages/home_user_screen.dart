@@ -6,6 +6,7 @@ import 'package:app_mobile/core/resources/manager_radius.dart';
 import 'package:app_mobile/core/resources/manager_strings.dart';
 import 'package:app_mobile/core/resources/manager_styles.dart';
 import 'package:app_mobile/core/resources/manager_width.dart';
+import 'package:app_mobile/core/util/guest_access.dart';
 import 'package:app_mobile/core/widgets/app_safe_area.dart';
 import 'package:app_mobile/features/user/cart/domain/di/di.dart' as cart_di;
 import 'package:app_mobile/features/user/cart/presentation/controller/cart_controller.dart';
@@ -13,6 +14,7 @@ import 'package:app_mobile/features/user/home_user/domain/di/di.dart';
 import 'package:app_mobile/features/user/product_details/presentation/widgets/add_to_cart_bottom_sheet.dart';
 import 'package:app_mobile/features/user/home_user/presentation/controller/home_user_controller.dart';
 import 'package:app_mobile/features/user/home_user/presentation/widgets/custom_app_bar_user.dart';
+import 'package:app_mobile/features/user/home_user/presentation/widgets/guest_home_banner.dart';
 import 'package:app_mobile/features/user/home_user/presentation/widgets/home_custom_offer_card_widget.dart';
 import 'package:app_mobile/features/user/home_user/presentation/widgets/home_map_card_widget.dart';
 import 'package:app_mobile/features/user/home_user/presentation/widgets/home_best_tailors_widget.dart';
@@ -46,8 +48,12 @@ class _HomeUserScreenState extends State<HomeUserScreen> {
     controller = Get.find<HomeUserController>();
     // Prefer freshly written prefs after a new login (guards against stale Rx).
     controller.reloadUserInfo();
-    controller.fetchHome();
+    controller.fetchHome(); // nearby APIs run inside when logged in
     loyaltyController = Get.find<LoyaltyController>();
+    // Guests skip loyalty APIs; logged-in users always load them.
+    if (GuestAccess.isLoggedIn) {
+      loyaltyController.loadAuthenticatedData();
+    }
     Get.find<CartController>();
   }
 
@@ -65,25 +71,55 @@ class _HomeUserScreenState extends State<HomeUserScreen> {
           body: Column(
             children: [
               // ── App Bar (pinned — never scrolls) ───────────────────────────
-              Obx(() => HomeUserAppBar(
-                    userName: controller.userName.value,
-                    userAvatar: controller.userAvatar.value.isNotEmpty
-                        ? controller.userAvatar.value
-                        : null,
-                    loyaltyPoints: loyaltyController.loyaltyPoints.value.points,
-                    onNotificationTap: () =>
-                        Navigator.pushNamed(context, Routes.notificationScreen),
-                    onCartTap: () =>
-                        Navigator.pushNamed(context, Routes.cartScreen),
-                    onLocationTap: () {},
-                    onProfileTap: () =>
-                        Navigator.pushNamed(context, Routes.profileUserScreen),
-                    onSearchTap: () =>
-                        Navigator.pushNamed(context, Routes.searchScreen),
-                    onFilterTap: () {},
-                    onLoyaltyTap: () => Navigator.pushNamed(
-                        context, Routes.loyaltyPointsScreen),
-                  )),
+              Obx(() {
+                final isGuest = !GuestAccess.isLoggedIn;
+                return HomeUserAppBar(
+                  isGuest: isGuest,
+                  userName: controller.userName.value,
+                  userAvatar: isGuest
+                      ? null
+                      : (controller.userAvatar.value.isNotEmpty
+                          ? controller.userAvatar.value
+                          : null),
+                  loyaltyPoints: loyaltyController.loyaltyPoints.value.points,
+                  onNotificationTap: () async {
+                    final allowed = await GuestAccess.ensureAuthenticated(
+                      message: ManagerStrings.guestAuthRequiredMessage,
+                    );
+                    if (!allowed || !context.mounted) return;
+                    Navigator.pushNamed(context, Routes.notificationScreen);
+                  },
+                  onCartTap: () async {
+                    final allowed = await GuestAccess.ensureAuthenticated(
+                      message: ManagerStrings.guestAuthRequiredMessage,
+                    );
+                    if (!allowed || !context.mounted) return;
+                    Navigator.pushNamed(context, Routes.cartScreen);
+                  },
+                  onLocationTap: () {},
+                  onProfileTap: () async {
+                    final allowed = await GuestAccess.ensureAuthenticated(
+                      message: ManagerStrings.guestAuthRequiredMessage,
+                    );
+                    if (!allowed || !context.mounted) return;
+                    Navigator.pushNamed(context, Routes.profileUserScreen);
+                  },
+                  onGuestSignInTap: GuestAccess.goToSignIn,
+                  onSearchTap: () =>
+                      Navigator.pushNamed(context, Routes.searchScreen),
+                  onFilterTap: () {},
+                  onLoyaltyTap: () async {
+                    final allowed = await GuestAccess.ensureAuthenticated(
+                      message: ManagerStrings.guestAuthRequiredMessage,
+                    );
+                    if (!allowed || !context.mounted) return;
+                    Navigator.pushNamed(
+                      context,
+                      Routes.loyaltyPointsScreen,
+                    );
+                  },
+                );
+              }),
 
               // ── Scrollable content ─────────────────────────────────────────
               Expanded(
@@ -92,7 +128,9 @@ class _HomeUserScreenState extends State<HomeUserScreen> {
                 child: RefreshIndicator(
                   onRefresh: () async {
                     await controller.refreshHome();
-                    await loyaltyController.fetchLoyaltyPoints();
+                    if (GuestAccess.isLoggedIn) {
+                      await loyaltyController.fetchLoyaltyPoints();
+                    }
                   },
                   color: ManagerColors.primaryColor,
                   child: Obx(() {
@@ -138,6 +176,11 @@ class _HomeContent extends StatelessWidget {
         children: [
           SizedBox(height: ManagerHeight.h16),
 
+          if (!GuestAccess.isLoggedIn) ...[
+            const GuestHomeBanner(),
+            SizedBox(height: ManagerHeight.h16),
+          ],
+
           // ── Map Card ───────────────────────────────────────────────────
           Obx(() {
             if (controller.isLoading.value && !controller.hasLoadedOnce.value) {
@@ -147,10 +190,16 @@ class _HomeContent extends StatelessWidget {
               key: const ValueKey('home_dashboard_map'),
               controller: controller,
               onRefresh: controller.refreshHome,
-              onExpandTap: () => Navigator.pushNamed(
-                context,
-                Routes.nearbyTailorsMapScreen,
-              ),
+              onExpandTap: () async {
+                final allowed = await GuestAccess.ensureAuthenticated(
+                  message: ManagerStrings.guestAuthRequiredMessage,
+                );
+                if (!allowed || !context.mounted) return;
+                Navigator.pushNamed(
+                  context,
+                  Routes.nearbyTailorsMapScreen,
+                );
+              },
             );
           }),
 
@@ -178,8 +227,13 @@ class _HomeContent extends StatelessWidget {
               controller.isLoading.value && !controller.hasLoadedOnce.value
                   ? const HomeCustomOfferShimmer()
                   : HomeCustomOfferCardWidget(
-                  onTap: () =>
-                      Navigator.pushNamed(context, Routes.createOrderScreen),
+                  onTap: () async {
+                    final allowed = await GuestAccess.ensureAuthenticated(
+                      message: ManagerStrings.guestAuthRequiredMessage,
+                    );
+                    if (!allowed || !context.mounted) return;
+                    Navigator.pushNamed(context, Routes.createOrderScreen);
+                  },
                 )),
 
           SizedBox(height: ManagerHeight.h20),

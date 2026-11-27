@@ -25,7 +25,9 @@ class ChooseTypeAccountScreen extends StatelessWidget {
           /// Back + Title (language is in its own top-right layer above)
           Row(
             children: [
-              const AuthBackButton(),
+              const AuthBackButton(
+                fallbackRoute: Routes.welcomeScreen,
+              ),
               Expanded(
                 child: Text(
                   ManagerStrings.chooseAccountTitle,

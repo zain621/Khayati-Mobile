@@ -400,23 +400,25 @@ class ProductCard extends StatelessWidget {
 
         SizedBox(width: ManagerWidth.w8),
 
-        /// Pause/Resume Button
-        Expanded(
-          child: _buildButton(
-            label: product.status == ProductStatus.active
-                ? ManagerStrings.managerProductsPause
-                : ManagerStrings.managerProductsResume,
-            icon: product.status == ProductStatus.active
-                ? Icons.pause_outlined
-                : Icons.play_arrow_outlined,
-            color: product.status == ProductStatus.active
-                ? const Color(0xFFFFA000)
-                : const Color(0xFF2E7D32),
-            onTap: onPause,
+        /// Pause/Resume Button (pending products cannot self-activate)
+        if (product.status != ProductStatus.pending)
+          Expanded(
+            child: _buildButton(
+              label: product.status == ProductStatus.active
+                  ? ManagerStrings.managerProductsPause
+                  : ManagerStrings.managerProductsResume,
+              icon: product.status == ProductStatus.active
+                  ? Icons.pause_outlined
+                  : Icons.play_arrow_outlined,
+              color: product.status == ProductStatus.active
+                  ? const Color(0xFFFFA000)
+                  : const Color(0xFF2E7D32),
+              onTap: onPause,
+            ),
           ),
-        ),
 
-        SizedBox(width: ManagerWidth.w8),
+        if (product.status != ProductStatus.pending)
+          SizedBox(width: ManagerWidth.w8),
 
         /// Delete Button
         Expanded(
@@ -475,6 +477,12 @@ class ProductCard extends StatelessWidget {
           label: ManagerStrings.managerProductsStatusActive,
           textColor: const Color(0xFF2E7D32),
           backgroundColor: const Color(0xFFE8F5E9),
+        );
+      case ProductStatus.pending:
+        return _StatusConfig(
+          label: ManagerStrings.managerProductsStatusPending,
+          textColor: const Color(0xFFEF6C00),
+          backgroundColor: const Color(0xFFFFF8E1),
         );
       case ProductStatus.inactive:
         return _StatusConfig(

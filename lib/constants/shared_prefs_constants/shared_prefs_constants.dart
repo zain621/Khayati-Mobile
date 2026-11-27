@@ -13,4 +13,10 @@ class SharedPrefsConstants {
 
   /// Pre-login audience: `visitor` (customer) or `tailor` (provider).
   static const String authAudience = "authAudience";
+
+  /// Guest browse mode (customer app without login).
+  static const String isGuest = "isGuest";
+
+  /// Preferred provider role index chosen on partner role selection (0/1/2).
+  static const String preferredProviderRoleIndex = "preferredProviderRoleIndex";
 }

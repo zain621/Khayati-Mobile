@@ -37,5 +37,7 @@ class ProviderRegisterRequest {
   });
 
   bool get needsVendorAgreement =>
-      role == 'independent_tailor' || role == 'comprehensive_tailor';
+      role == 'independent_tailor' ||
+      role == 'shop_owner' ||
+      role == 'comprehensive_tailor';
 }

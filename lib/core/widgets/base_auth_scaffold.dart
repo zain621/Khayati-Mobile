@@ -20,7 +20,8 @@ class BaseAuthScaffold extends StatelessWidget {
     super.key,
     required this.child,
     this.showLanguageSwitcher = true,
-    this.languageMode = LanguageSwitcherMode.tailor,
+    // Default customer-safe: EN + AR only (no Urdu).
+    this.languageMode = LanguageSwitcherMode.visitor,
   });
 
   @override

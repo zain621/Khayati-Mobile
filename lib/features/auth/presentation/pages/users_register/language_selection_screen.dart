@@ -17,10 +17,10 @@ import 'package:get/get.dart';
 
 /// Account path that selected a language context.
 enum LanguageAudience {
-  /// Customer / visitor — English, Arabic, Urdu
+  /// Customer / visitor — English, Arabic only
   visitor,
 
-  /// Tailor / provider — English, Arabic only
+  /// Tailor / partner provider — English, Arabic, Urdu
   tailor,
 }
 
@@ -47,7 +47,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
       (Constants.english, Constants.englishName, '🇬🇧'),
       (Constants.arabic, Constants.arabicName, '🇦🇪'),
     ];
-    if (widget.audience == LanguageAudience.visitor) {
+    if (widget.audience == LanguageAudience.tailor) {
       base.add((Constants.urdu, Constants.urduName, '🇵🇰'));
     }
     return base;
@@ -97,7 +97,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                 children: [
                   const Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: AuthBackButton(),
+                    child: AuthBackButton(
+                      fallbackRoute: Routes.welcomeScreen,
+                    ),
                   ),
                   Text(
                     ManagerStrings.selectLanguage,

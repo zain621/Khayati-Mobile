@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class LanguageBottomSheet extends StatelessWidget {
-  /// When true, includes Urdu (visitor). When false, English + Arabic only.
+  /// When true, includes Urdu (partner providers). When false, English + Arabic only.
   final bool includeUrdu;
 
   const LanguageBottomSheet({
@@ -24,13 +24,20 @@ class LanguageBottomSheet extends StatelessWidget {
   });
 
   static Future<void> show(BuildContext context) {
-    final role = instance<AppSettingsPrefs>().getUserRole();
-    final isVisitor = role.isEmpty || role == 'user';
+    final prefs = instance<AppSettingsPrefs>();
+    final role = prefs.getUserRole();
+    // Urdu ONLY for tailor / partner roles.
+    // Customer (role user / visitor): English + Arabic only.
+    final isLoggedInProvider = role == 'independent_tailor' ||
+        role == 'shop_owner' ||
+        role == 'comprehensive_tailor';
+    final includeUrdu =
+        isLoggedInProvider || (role.isEmpty && prefs.isTailorAudience);
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => LanguageBottomSheet(includeUrdu: isVisitor),
+      builder: (_) => LanguageBottomSheet(includeUrdu: includeUrdu),
     );
   }
 
@@ -41,8 +48,8 @@ class LanguageBottomSheet extends StatelessWidget {
         EasyLocalization.of(context)?.currentLocale?.languageCode ??
             Constants.english;
     final languages = includeUrdu
-        ? LocaleSettings.visitorLanguages
-        : LocaleSettings.tailorLanguages;
+        ? LocaleSettings.tailorLanguages
+        : LocaleSettings.visitorLanguages;
 
     return Container(
       decoration: BoxDecoration(
@@ -84,7 +91,7 @@ class LanguageBottomSheet extends StatelessWidget {
           ),
           SizedBox(height: ManagerHeight.h16),
 
-          /// Language options (visitor: EN/AR/UR — tailor: EN/AR)
+          /// Language options (providers: EN/AR/UR — customers: EN/AR)
           ...languages.entries.map((entry) {
             final langCode = entry.key;
             final langName = entry.value;

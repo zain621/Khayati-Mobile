@@ -101,7 +101,9 @@ class SearchHeaderWidget extends StatelessWidget {
                       controller: controller.searchTextController,
                       focusNode: controller.searchFocus,
                       onChanged: controller.onSearchChanged,
-                      textAlign: TextAlign.right,
+                      // Search queries (often English names) must type LTR.
+                      textAlign: TextAlign.left,
+                      textDirection: TextDirection.ltr,
                       textAlignVertical: TextAlignVertical.center,
                       style: getRegularTextStyle(
                         fontSize: ManagerFontSize.s14,

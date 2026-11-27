@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 import 'package:app_mobile/features/user/shops/domain/model/shop_model.dart';
+import 'package:app_mobile/features/user/shops/utils/shop_visibility.dart';
 import 'package:app_mobile/features/user/all_shops/domain/use_case/get_all_shops_use_case.dart';
 
 class AllShopsController extends GetxController {
@@ -66,7 +67,11 @@ class AllShopsController extends GetxController {
         isLoading.value = false;
       },
       (data) {
-        shops.assignAll(data.items);
+        shops.assignAll(
+          data.items
+              .where((s) => ShopVisibility.isVisibleShopName(s.name))
+              .toList(),
+        );
         hasMore.value = data.items.length >= _perPage;
         isLoading.value = false;
       },
@@ -92,7 +97,11 @@ class AllShopsController extends GetxController {
         isLoadingMore.value = false;
       },
       (data) {
-        shops.addAll(data.items);
+        shops.addAll(
+          data.items
+              .where((s) => ShopVisibility.isVisibleShopName(s.name))
+              .toList(),
+        );
         hasMore.value = data.items.length >= _perPage;
         isLoadingMore.value = false;
       },
