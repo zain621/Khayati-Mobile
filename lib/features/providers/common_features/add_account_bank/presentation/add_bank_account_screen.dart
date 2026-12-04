@@ -95,7 +95,10 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
           bankName: _bankNameController.text.trim(),
           accountHolderName: _accountOwnerController.text.trim(),
           accountNumber: _accountNumberController.text.trim(),
-          iban: _ibanController.text.trim(),
+          iban: _ibanController.text
+              .trim()
+              .replaceAll(RegExp(r'\s+'), '')
+              .toUpperCase(),
         );
 
         final bool success;
@@ -235,6 +238,13 @@ class _AddBankAccountScreenState extends State<AddBankAccountScreen> {
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return ManagerStrings.addBankAccountFormSub4;
+                        }
+                        final iban = value
+                            .trim()
+                            .replaceAll(RegExp(r'\s+'), '')
+                            .toUpperCase();
+                        if (!RegExp(r'^AE[0-9]{21}$').hasMatch(iban)) {
+                          return 'Enter a valid UAE IBAN (AE + 21 digits)';
                         }
                         return null;
                       },

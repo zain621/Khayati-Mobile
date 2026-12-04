@@ -91,14 +91,10 @@ class LoginController extends GetxController {
             englishMessage: ManagerStrings.loginOtpSent,
           );
 
-          final demoOtp = DemoAccounts.isDemoPhone(phoneNumber)
-              ? DemoAccounts.otp
-              : loginData.otpCode;
           Get.toNamed(
             Routes.providerLoginVerification,
             arguments: {
               'phoneNumber': phoneNumber,
-              if (demoOtp != null && demoOtp.isNotEmpty) 'otpCode': demoOtp,
             },
           );
           return;

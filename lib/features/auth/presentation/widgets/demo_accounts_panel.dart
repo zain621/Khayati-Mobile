@@ -9,7 +9,8 @@ import 'package:app_mobile/features/auth/domain/model/demo_accounts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Tappable list of the four seeded demo roles so testers can fill login.
+/// Optional internal helper for the three status-check access roles.
+/// Not shown on the public login screen.
 class DemoAccountsPanel extends StatelessWidget {
   const DemoAccountsPanel({
     super.key,
@@ -49,18 +50,12 @@ class DemoAccountsPanel extends StatelessWidget {
             ),
           ),
           SizedBox(height: ManagerHeight.h8),
-          Wrap(
-            spacing: ManagerWidth.w8,
-            runSpacing: ManagerHeight.h8,
-            children: [
-              _CredentialChip(
-                label: '${ManagerStrings.demoOtpHint} ${DemoAccounts.otp}',
-              ),
-              _CredentialChip(
-                label:
-                    '${ManagerStrings.demoPasswordHint} ${DemoAccounts.password}',
-              ),
-            ],
+          Text(
+            'OTP is delivered by SMS — enter the code you receive.',
+            style: getRegularTextStyle(
+              fontSize: ManagerFontSize.s12,
+              color: ManagerColors.greyWhiteColor,
+            ),
           ),
           SizedBox(height: ManagerHeight.h12),
           ...DemoAccounts.all.map(
@@ -76,36 +71,6 @@ class DemoAccountsPanel extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CredentialChip extends StatelessWidget {
-  const _CredentialChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: ManagerWidth.w10,
-        vertical: ManagerHeight.h6,
-      ),
-      decoration: BoxDecoration(
-        color: ManagerColors.white,
-        borderRadius: BorderRadius.circular(ManagerRadius.r8),
-        border: Border.all(
-          color: ManagerColors.greyWhiteColor.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Text(
-        label,
-        style: getMediumTextStyle(
-          fontSize: ManagerFontSize.s12,
-          color: ManagerColors.primaryColor,
-        ),
       ),
     );
   }

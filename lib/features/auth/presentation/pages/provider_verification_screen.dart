@@ -12,7 +12,6 @@ import '../../../../core/widgets/button_app.dart';
 import '../controller/provider_verification_controller.dart';
 import '../widgets/auth_back_button.dart';
 import 'package:pinput/pinput.dart';
-import '../../domain/model/demo_accounts.dart';
 
 /// OTP verification screen for providers logging in for the first time.
 /// Submits the code to /auth/login/verify and saves user data on success.
@@ -62,12 +61,9 @@ class _ProviderVerificationScreenState extends State<ProviderVerificationScreen>
     super.initState();
     _controller = Get.find<ProviderVerificationController>();
     final seed = widget.initialOtpCode?.trim();
-    final phone = widget.phoneNumber ?? _controller.phoneNumber;
-    final demoSeed = DemoAccounts.isDemoPhone(phone) ? DemoAccounts.otp : null;
-    final initial = (seed != null && seed.isNotEmpty) ? seed : demoSeed;
-    if (initial != null && initial.isNotEmpty) {
-      _pinController.text = initial;
-      _isCodeComplete = initial.length >= 6;
+    if (seed != null && seed.isNotEmpty) {
+      _pinController.text = seed;
+      _isCodeComplete = seed.length >= 6;
     }
     _startTimer();
     _setupAnimations();

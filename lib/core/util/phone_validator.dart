@@ -45,10 +45,12 @@ class PhoneValidator {
   static bool isDemoInput(String raw, [String? dialCode]) {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
     if (DemoAccounts.isDemoPhone(digits)) return true;
-    if (RegExp(r'^(971)?000097[1-4]$').hasMatch(digits)) return true;
+    if (RegExp(r'^(971)?000097[1-3]$').hasMatch(digits)) return true;
     if (dialCode != null) {
-      final e164 = toE164(raw, dialCode);
-      if (DemoAccounts.isDemoPhone(e164)) return true;
+      final dial = dialCode.replaceAll('+', '');
+      final national = normalize(raw, dialCode);
+      if (DemoAccounts.isDemoPhone('$dial$national')) return true;
+      if (DemoAccounts.isDemoPhone(national)) return true;
     }
     return false;
   }
@@ -85,8 +87,8 @@ class PhoneValidator {
       digits = digits.substring(cc.length);
     }
 
-    if (RegExp(r'^000097[1-4]$').hasMatch(digits)) return digits;
-    if (RegExp(r'^971000097[1-4]$').hasMatch(digits)) {
+    if (RegExp(r'^000097[1-3]$').hasMatch(digits)) return digits;
+    if (RegExp(r'^971000097[1-3]$').hasMatch(digits)) {
       return digits.substring(3);
     }
 
@@ -117,16 +119,22 @@ class PhoneValidator {
       validate(raw, dialCode) == null;
 
   /// E.164 digits without `+` (e.g. `9710000971`).
+  /// Demo / legacy phones always resolve to the canonical UAE access number.
   static String toE164(String raw, String dialCode) {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
-    if (RegExp(r'^971000097[1-4]$').hasMatch(digits)) return digits;
+    final canonicalFromRaw = DemoAccounts.resolveCanonicalPhone(digits);
+    if (canonicalFromRaw != null) return canonicalFromRaw;
 
     final dial = dialCode.replaceAll('+', '');
     final national = normalize(raw, dialCode);
-    if (RegExp(r'^000097[1-4]$').hasMatch(national)) {
+    if (RegExp(r'^000097[1-3]$').hasMatch(national)) {
       return '971$national';
     }
-    return dial + national;
+    final combined = dial + national;
+    final canonical = DemoAccounts.resolveCanonicalPhone(combined) ??
+        DemoAccounts.resolveCanonicalPhone(national);
+    if (canonical != null) return canonical;
+    return combined;
   }
 }
 

@@ -1,33 +1,27 @@
 {
   "status": true,
-  "message": "Demo login is OTP-only. Shared OTP 000000 and password Demo@123.",
+  "message": "Access login is OTP-only via Twilio SMS.",
   "data": {
-    "otp": "000000",
-    "password": "Demo@123",
+    "otp": null,
+    "password": "Access@123",
     "accounts": [
       {
         "role": "user",
-        "name": "Sara Khayati",
+        "name": "Access Customer",
         "phone": "9710000971",
         "national": "0000971"
       },
       {
         "role": "independent_tailor",
-        "name": "Ahmed Independent",
+        "name": "Access Tailor",
         "phone": "9710000972",
         "national": "0000972"
       },
       {
         "role": "shop_owner",
-        "name": "Ahmed Shop",
+        "name": "Access Shop",
         "phone": "9710000973",
         "national": "0000973"
-      },
-      {
-        "role": "comprehensive_tailor",
-        "name": "Fatima Comprehensive",
-        "phone": "9710000974",
-        "national": "0000974"
       }
     ]
   }
