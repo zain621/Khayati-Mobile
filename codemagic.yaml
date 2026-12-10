@@ -1,6 +1,6 @@
 workflows:
   ios-testflight:
-    name: Khayati Mobile TestFlight Build
+    name: Khayati Mobile App Store Build
     max_build_duration: 90
 
     integrations:
@@ -117,7 +117,13 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        submit_to_app_store: false
+        # Upload IPA + submit this build for App Store review (post-processing).
+        submit_to_app_store: true
+        # Cancel any in-progress App Store submission so a new build can be reviewed.
+        cancel_previous_submissions: true
+        # AFTER_APPROVAL = app goes live automatically once Apple approves the review.
+        release_type: AFTER_APPROVAL
+        copyright: 2026 Khayati
 
       email:
         recipients:
