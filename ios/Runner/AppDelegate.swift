@@ -9,7 +9,7 @@ import FirebaseMessaging
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // App LSMinimumSystemVersion is 13.0 (test devices). Maps SDK may need newer iOS.
+    // App LSMinimumSystemVersion is 15.0 (required by firebase_core / Google Maps).
     GMSServices.provideAPIKey("AIzaSyCvseW5w3kbwOJ_tRUi1mDHLMnB1MjGYzE")
 
     UNUserNotificationCenter.current().delegate = self
