@@ -1,10 +1,10 @@
 [
   {
     "language": "en-US",
-    "text": "Bug fixes and performance improvements. Updated onboarding and ladies-focused shopping experience."
+    "text": "Stability fix for iOS launch. Requires iOS 13.0 or later. Bug fixes and performance improvements."
   },
   {
     "language": "ar-SA",
-    "text": "إصلاحات وتحسينات في الأداء. تحديث تجربة التعريف والتسوق المخصصة للسيدات."
+    "text": "إصلاح استقرار تشغيل التطبيق على iOS. يتطلب نظام iOS 13.0 أو أحدث. إصلاحات وتحسينات في الأداء."
   }
 ]

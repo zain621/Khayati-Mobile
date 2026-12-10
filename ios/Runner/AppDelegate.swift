@@ -9,11 +9,10 @@ import FirebaseMessaging
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // App LSMinimumSystemVersion is 13.0 (test devices). Maps SDK may need newer iOS.
     GMSServices.provideAPIKey("AIzaSyCvseW5w3kbwOJ_tRUi1mDHLMnB1MjGYzE")
 
-    if #available(iOS 10.0, *) {
-      UNUserNotificationCenter.current().delegate = self
-    }
+    UNUserNotificationCenter.current().delegate = self
     application.registerForRemoteNotifications()
 
     GeneratedPluginRegistrant.register(with: self)

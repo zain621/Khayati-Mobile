@@ -32,13 +32,30 @@ void main() async {
 
   // Web Firebase app is not registered yet (only Android/iOS in FlutterFire).
   // Skip Firebase on Chrome so UI/debug runs; mobile keeps full FCM init.
+  // Never let Firebase kill cold start on iOS (TestFlight).
   if (!kIsWeb) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (e, st) {
+      debugPrint('Firebase.initializeApp failed: $e\n$st');
+    }
   }
-  await initModule();
-  await PushNotificationService.instance.initialize();
+
+  try {
+    await initModule();
+  } catch (e, st) {
+    debugPrint('initModule failed: $e\n$st');
+    // Still show UI — missing .env / DI should not hard-crash the process.
+  }
+
+  try {
+    await PushNotificationService.instance.initialize();
+  } catch (e, st) {
+    debugPrint('PushNotificationService.initialize failed: $e\n$st');
+  }
+
   Get.put(LocaleController(), permanent: true);
   runApp(
     EasyLocalization(
