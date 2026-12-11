@@ -10,7 +10,7 @@ import '../storage/local/app_settings_prefs.dart';
 class LocaleController extends GetxController {
   Locale? locale;
   final RxBool isChangingLanguage = false.obs;
-  final AppSettingsPrefs _appSettingsPrefs = instance<AppSettingsPrefs>();
+  AppSettingsPrefs get _appSettingsPrefs => instance<AppSettingsPrefs>();
 
   Future<void> changeLanguage(String langCode, {bool force = false}) async {
     final selectedLocale = _getLocaleFromString(langCode);

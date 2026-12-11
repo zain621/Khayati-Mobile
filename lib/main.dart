@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_mobile/constants/di/dependency_injection.dart';
 import 'package:app_mobile/core/extensions/extensions.dart';
 import 'package:app_mobile/core/locale/locale_controller.dart';
@@ -20,52 +22,58 @@ import 'core/resources/manager_translation.dart';
 import 'core/routes/routes.dart';
 import 'core/util/size_util.dart';
 
-// import 'package:device_preview/device_preview.dart';
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+Future<void> main() async {
+  await runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
 
-  // Force Android system Photo Picker (no READ_MEDIA_IMAGES / READ_MEDIA_VIDEO).
-  final imagePickerImplementation = ImagePickerPlatform.instance;
-  if (imagePickerImplementation is ImagePickerAndroid) {
-    imagePickerImplementation.useAndroidPhotoPicker = true;
-  }
-
-  // Web Firebase app is not registered yet (only Android/iOS in FlutterFire).
-  // Skip Firebase on Chrome so UI/debug runs; mobile keeps full FCM init.
-  // Never let Firebase kill cold start on iOS (TestFlight).
-  if (!kIsWeb) {
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-    } catch (e, st) {
-      debugPrint('Firebase.initializeApp failed: $e\n$st');
+    // Force Android system Photo Picker (no READ_MEDIA_IMAGES / READ_MEDIA_VIDEO).
+    final imagePickerImplementation = ImagePickerPlatform.instance;
+    if (imagePickerImplementation is ImagePickerAndroid) {
+      imagePickerImplementation.useAndroidPhotoPicker = true;
     }
-  }
 
-  try {
-    await initModule();
-  } catch (e, st) {
-    debugPrint('initModule failed: $e\n$st');
-    // Still show UI — missing .env / DI should not hard-crash the process.
-  }
+    if (!kIsWeb) {
+      try {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      } catch (e, st) {
+        debugPrint('Firebase.initializeApp failed: $e\n$st');
+      }
+    }
 
-  try {
-    await PushNotificationService.instance.initialize();
-  } catch (e, st) {
-    debugPrint('PushNotificationService.initialize failed: $e\n$st');
-  }
+    try {
+      await initModule();
+    } catch (e, st) {
+      debugPrint('initModule failed: $e\n$st');
+    }
 
-  Get.put(LocaleController(), permanent: true);
-  runApp(
-    EasyLocalization(
-      supportedLocales: localeSettings.locales,
-      path: translationPath,
-      fallbackLocale: const Locale("en"),
-      startLocale: localeSettings.defaultLocale,
-      child: const MyApp(),
-    ),
-  );
+    // LocaleController needs AppSettingsPrefs (registered in initModule).
+    if (!Get.isRegistered<LocaleController>()) {
+      Get.put(LocaleController(), permanent: true);
+    }
+
+    runApp(
+      EasyLocalization(
+        supportedLocales: localeSettings.locales,
+        path: translationPath,
+        fallbackLocale: const Locale("en"),
+        startLocale: localeSettings.defaultLocale,
+        child: const MyApp(),
+      ),
+    );
+
+    // Defer FCM so a push init failure never blocks first frame / splash.
+    unawaited(Future(() async {
+      try {
+        await PushNotificationService.instance.initialize();
+      } catch (e, st) {
+        debugPrint('PushNotificationService.initialize failed: $e\n$st');
+      }
+    }));
+  }, (error, stack) {
+    debugPrint('Uncaught zone error: $error\n$stack');
+  });
 }
 
 class MyApp extends StatelessWidget {
@@ -79,7 +87,6 @@ class MyApp extends StatelessWidget {
       designSize: const Size(Constants.deviceWidth, Constants.deviceHeight),
       minTextAdapt: true,
       splitScreenMode: true,
-      // Use builder only if you need to use library outside ScreenUtilInit context
       builder: (_, child) {
         return GetMaterialApp(
           localizationsDelegates: context.localizationDelegates,
@@ -98,5 +105,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
-///flutter pub run build_runner build --delete-conflicting-outputs

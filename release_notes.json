@@ -1,10 +1,10 @@
 [
   {
     "language": "en-US",
-    "text": "Stability fix for iOS launch. Requires iOS 15.0 or later. Bug fixes and performance improvements."
+    "text": "Critical fix: app no longer crashes on open. Firebase and startup stability improvements."
   },
   {
     "language": "ar-SA",
-    "text": "إصلاح استقرار تشغيل التطبيق على iOS. يتطلب نظام iOS 15.0 أو أحدث. إصلاحات وتحسينات في الأداء."
+    "text": "إصلاح مهم: التطبيق لم يعد يتوقف عند الفتح. تحسينات استقرار Firebase وتشغيل التطبيق."
   }
 ]

@@ -84,8 +84,8 @@ workflows:
           fi
 
           BUILD_NUMBER=$((LATEST + 1))
-          # Last successful upload was build 16 — never reuse it
-          MIN_IOS_BUILD=17
+          # Never reuse prior App Store / TestFlight build numbers
+          MIN_IOS_BUILD=23
           if [ "${BUILD_NUMBER}" -lt "${MIN_IOS_BUILD}" ]; then
             BUILD_NUMBER="${MIN_IOS_BUILD}"
           fi

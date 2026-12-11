@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
 import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
-import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -21,80 +20,81 @@ import '../../core/service/translation_service.dart';
 
 final instance = GetIt.instance;
 
-/// Init the base module when open app
+/// Init the base module when open app.
+/// Prefs are registered first so LocaleController / splash never hit an empty GetIt.
 initModule() async {
-  // WidgetsFlutterBinding may already be initialized in main() for Firebase.
   WidgetsFlutterBinding.ensureInitialized();
   await _initGoogleMapsAndroid();
   await EasyLocalization.ensureInitialized();
 
-  await dotenv.load(fileName: '.env');
-  // Codemagic/Windows secrets can leave \r on keys; normalize so apiUrl resolves.
-  final cleanedEnv = <String, String>{};
-  for (final entry in dotenv.env.entries) {
-    final key = entry.key.trim().replaceAll('\r', '');
-    if (key.isEmpty || key.startsWith('#')) continue;
-    cleanedEnv[key] = entry.value.trim().replaceAll('\r', '');
+  // 1) Prefs first — required by LocaleController / splash / localeSettings.
+  final SharedPreferences sharedPrefs = await SharedPreferences.getInstance();
+  if (!GetIt.I.isRegistered<SharedPreferences>()) {
+    instance.registerLazySingleton<SharedPreferences>(() => sharedPrefs);
   }
-  dotenv.env
-    ..clear()
-    ..addAll(cleanedEnv);
+  if (!GetIt.I.isRegistered<AppSettingsPrefs>()) {
+    instance.registerLazySingleton<AppSettingsPrefs>(
+      () => AppSettingsPrefs(instance()),
+    );
+  }
+
+  // 2) Env — never abort cold start if .env is missing/corrupt.
+  try {
+    await dotenv.load(fileName: '.env', isOptional: true);
+    final cleanedEnv = <String, String>{};
+    for (final entry in dotenv.env.entries) {
+      final key = entry.key.trim().replaceAll('\r', '');
+      if (key.isEmpty || key.startsWith('#')) continue;
+      cleanedEnv[key] = entry.value.trim().replaceAll('\r', '');
+    }
+    dotenv.env
+      ..clear()
+      ..addAll(cleanedEnv);
+  } catch (e, st) {
+    debugPrint('dotenv.load failed: $e\n$st');
+  }
 
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  final SharedPreferences sharedPrefs = await SharedPreferences.getInstance();
-
-  if (!GetIt.I.isRegistered<SharedPreferences>()) {
-    instance.registerLazySingleton<SharedPreferences>(() => sharedPrefs);
-  }
-
-  if (!GetIt.I.isRegistered<AppSettingsPrefs>()) {
-    instance.registerLazySingleton<AppSettingsPrefs>(
-        () => AppSettingsPrefs(instance()));
-  }
-
   // Default the app to English so testers can run it in LTR.
-  // Runs once; after that the language picker choice is kept.
   const migratedToEnglishKey = 'locale_defaulted_to_english';
   if (!(sharedPrefs.getBool(migratedToEnglishKey) ?? false)) {
     await instance<AppSettingsPrefs>().setLocale(locale: Constants.english);
     await sharedPrefs.setBool(migratedToEnglishKey, true);
   }
-  // This is not important code
-  // @todo: remove this code
-  // AppSettingsPrefs _app = instance<AppSettingsPrefs>();
-  // var pref = await SharedPreferences.getInstance();
-  // pref.clear();
 
   if (!GetIt.I.isRegistered<NetworkInfo>()) {
-    instance.registerLazySingleton<NetworkInfo>(
-        () => NetworkInfoImp(InternetConnectionCheckerPlus()));
+    // Do not construct InternetConnectionCheckerPlus at launch (PathMonitor crashes).
+    instance.registerLazySingleton<NetworkInfo>(() => NetworkInfoImp());
   }
 
   if (!GetIt.I.isRegistered<DioFactory>()) {
     instance.registerLazySingleton<DioFactory>(() => DioFactory());
   }
-  Dio dio = await instance<DioFactory>().getDio();
-  if (!GetIt.I.isRegistered<Dio>()) {
-    instance.registerLazySingleton<Dio>(() => dio);
-  }
-  if (!GetIt.I.isRegistered<AppService>()) {
-    instance.registerLazySingleton<AppService>(() => AppService(dio));
-  }
 
-  if (!GetIt.I.isRegistered<ChatSocketService>()) {
-    instance.registerLazySingleton<ChatSocketService>(
-      () => ChatSocketService(instance<AppSettingsPrefs>()),
-    );
-  }
-
-  if (!GetIt.I.isRegistered<TranslationService>()) {
-    instance.registerLazySingleton<TranslationService>(
-      () => TranslationService(instance<Dio>()),
-    );
+  try {
+    final Dio dio = await instance<DioFactory>().getDio();
+    if (!GetIt.I.isRegistered<Dio>()) {
+      instance.registerLazySingleton<Dio>(() => dio);
+    }
+    if (!GetIt.I.isRegistered<AppService>()) {
+      instance.registerLazySingleton<AppService>(() => AppService(dio));
+    }
+    if (!GetIt.I.isRegistered<ChatSocketService>()) {
+      instance.registerLazySingleton<ChatSocketService>(
+        () => ChatSocketService(instance<AppSettingsPrefs>()),
+      );
+    }
+    if (!GetIt.I.isRegistered<TranslationService>()) {
+      instance.registerLazySingleton<TranslationService>(
+        () => TranslationService(instance<Dio>()),
+      );
+    }
+  } catch (e, st) {
+    debugPrint('Network DI setup failed: $e\n$st');
   }
 }
 

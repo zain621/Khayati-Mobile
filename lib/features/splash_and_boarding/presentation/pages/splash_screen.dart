@@ -47,11 +47,13 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+    // initModule registers AppSettingsPrefs before runApp.
     _splashController = Get.put(
       SplashController(instance<AppSettingsPrefs>()),
     );
     _initAnimations();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!Get.isRegistered<LocaleController>()) return;
       Get.find<LocaleController>().changeLanguage(
         instance<AppSettingsPrefs>().getLocale(),
         force: true,

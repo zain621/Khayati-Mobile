@@ -6,9 +6,9 @@ import '../storage/local/app_settings_prefs.dart';
 LocaleSettings localeSettings = LocaleSettings();
 
 class LocaleSettings {
-  final AppSettingsPrefs settingsPrefs;
+  AppSettingsPrefs get settingsPrefs => instance<AppSettingsPrefs>();
 
-  LocaleSettings() : settingsPrefs = instance<AppSettingsPrefs>();
+  LocaleSettings();
 
   /// All locales the app can load (includes Urdu for partner providers).
   static const Map<String, String> languages = {
