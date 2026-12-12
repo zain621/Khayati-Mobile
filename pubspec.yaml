@@ -4,7 +4,7 @@ description: "Flutter App"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
 
-version: 1.0.5+26
+version: 1.0.5+27
 
 environment:
     sdk: ^3.5.3
@@ -72,10 +72,12 @@ dev_dependencies:
   build_runner: ^2.4.13
   flutter_launcher_icons: ^0.14.3
 
+# Must stay aligned: ios 2.5.2 needs MapConfiguration.style (platform_interface >= 2.5.0).
+# Do not use ios >= 2.6.0 (requires Google Maps SDK 8.4 / drops iOS 13).
 dependency_overrides:
   google_maps_flutter_ios: 2.5.2
   google_maps_flutter_android: 2.5.3
-  google_maps_flutter_platform_interface: 2.4.1
+  google_maps_flutter_platform_interface: 2.5.0
 
 flutter:
 
