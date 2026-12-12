@@ -24,11 +24,11 @@
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
-		<!-- Xcode 27 requires min 15.0 (supported range 15.0–27.2). -->
+		<!-- Min iOS 13 with Xcode 26.5 pipeline (Xcode 27+ cannot use 13.0). -->
 		<key>LSMinimumSystemVersion</key>
-		<string>15.0</string>
+		<string>13.0</string>
 		<key>MinimumOSVersion</key>
-		<string>15.0</string>
+		<string>13.0</string>
 		<key>UILaunchStoryboardName</key>
 		<string>LaunchScreen</string>
 		<key>UIMainStoryboardFile</key>

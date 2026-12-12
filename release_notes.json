@@ -1,10 +1,10 @@
 [
   {
     "language": "en-US",
-    "text": "Requires iOS 15.0 or later (Xcode 27). Launch crash fix and App Store stability updates."
+    "text": "Supports iOS 13.0 and later. Built with Xcode 26.5 for broader device compatibility."
   },
   {
     "language": "ar-SA",
-    "text": "يتطلب نظام iOS 15.0 أو أحدث. إصلاح توقف التطبيق وتحسينات الاستقرار."
+    "text": "يدعم نظام iOS 13.0 أو أحدث. مبني بـ Xcode 26.5 لتوافق أوسع للأجهزة."
   }
 ]

@@ -10,12 +10,12 @@ workflows:
       groups:
         - env_vars
       flutter: 3.35.5
-      # ITMS-90725: uploads must use iOS 27 SDK (Xcode 27+). Do not use 26.x.
-      xcode: "27.2"
+      # Xcode 26.5 allows min iOS 13 deployment (Xcode 27+ forces min 15).
+      # ITMS-90725: from April 2027 Apple requires Xcode 27 / iOS 27 SDK for uploads.
+      xcode: "26.5"
       cocoapods: default
       vars:
         ASC_APP_APPLE_ID: "6827130588"
-        # Xcode 27 altool: pass App Store Connect Apple ID explicitly (error 19 workaround)
         APP_STORE_CONNECT_ALTOOL_ADDITIONAL_ARGUMENTS: --apple-id 6827130588 --use-old-altool
 
       ios_signing:
@@ -43,11 +43,10 @@ workflows:
           xcodebuild -version
           echo "--- iOS SDKs ---"
           xcodebuild -showsdks | grep -E 'iphoneos|iOS' || true
-          # Fail fast if still on Xcode 26 (would trigger ITMS-90725 on next Apple deadline)
           XCODE_MAJOR=$(xcodebuild -version | head -1 | sed -E 's/Xcode ([0-9]+).*/\1/')
+          echo "Using Xcode major ${XCODE_MAJOR} (26.x supports iOS 13 min; 27+ requires iOS 15+)."
           if [ "${XCODE_MAJOR}" -lt 27 ]; then
-            echo "ERROR: Xcode ${XCODE_MAJOR} is too old. Set environment.xcode to 27.2 or later in codemagic.yaml."
-            exit 1
+            echo "WARN: ITMS-90725 — from April 2027 App Store uploads need Xcode 27 / iOS 27 SDK."
           fi
 
       - name: Get Flutter packages
