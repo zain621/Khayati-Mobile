@@ -1,12 +1,8 @@
-import 'dart:io' show Platform;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
-import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
-import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -24,7 +20,6 @@ final instance = GetIt.instance;
 /// Prefs are registered first so LocaleController / splash never hit an empty GetIt.
 initModule() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await _initGoogleMapsAndroid();
   await EasyLocalization.ensureInitialized();
 
   // 1) Prefs first — required by LocaleController / splash / localeSettings.
@@ -67,7 +62,6 @@ initModule() async {
   }
 
   if (!GetIt.I.isRegistered<NetworkInfo>()) {
-    // Do not construct InternetConnectionCheckerPlus at launch (PathMonitor crashes).
     instance.registerLazySingleton<NetworkInfo>(() => NetworkInfoImp());
   }
 
@@ -95,19 +89,5 @@ initModule() async {
     }
   } catch (e, st) {
     debugPrint('Network DI setup failed: $e\n$st');
-  }
-}
-
-/// Use the latest Maps renderer on Android to avoid blank/gray maps.
-Future<void> _initGoogleMapsAndroid() async {
-  if (kIsWeb || !Platform.isAndroid) return;
-
-  try {
-    final mapsImplementation = GoogleMapsFlutterPlatform.instance;
-    if (mapsImplementation is GoogleMapsFlutterAndroid) {
-      await mapsImplementation.initializeWithRenderer(AndroidMapRenderer.latest);
-    }
-  } catch (_) {
-    // Fall back to the default renderer if the latest one is unavailable.
   }
 }

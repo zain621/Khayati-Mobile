@@ -1,10 +1,10 @@
 [
   {
     "language": "en-US",
-    "text": "Critical fix: app no longer crashes on open. Firebase and startup stability improvements."
+    "text": "Supports iOS 13.0 and later. Launch stability and compatibility updates."
   },
   {
     "language": "ar-SA",
-    "text": "إصلاح مهم: التطبيق لم يعد يتوقف عند الفتح. تحسينات استقرار Firebase وتشغيل التطبيق."
+    "text": "يدعم نظام iOS 13.0 أو أحدث. تحسينات الاستقرار والتوافق."
   }
 ]
