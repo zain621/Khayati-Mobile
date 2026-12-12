@@ -4,10 +4,10 @@ description: "Flutter App"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
 
-version: 1.0.3+24
+version: 1.0.4+25
 
 environment:
-  sdk: ^3.5.3
+    sdk: ^3.5.3
 
 
 dependencies:
@@ -41,8 +41,9 @@ dependencies:
   flutter_screenutil: ^5.9.3
   pinput: ^6.0.2
   salomon_bottom_bar: ^3.3.2
-  # App-facing maps package; iOS impl pinned below for iOS 13.
-  google_maps_flutter: 2.5.3
+  google_maps_flutter: ^2.9.0
+  google_maps_flutter_android: ^2.14.0
+  google_maps_flutter_platform_interface: ^2.9.0
   dotted_border: ^2.1.0
   image_picker: ^1.1.2
   image_picker_android: ^0.8.13
@@ -56,10 +57,9 @@ dependencies:
   flutter_image_compress: ^2.3.0
   url_launcher: ^6.3.0
   webview_flutter: ^4.8.0
-  # Firebase BoM 3.14 (SDK 11.x) — last line that supports iOS 13.
-  # firebase_core 4.x+ uses Firebase iOS SDK 12+ and requires iOS 15.
-  firebase_core: 3.15.2
-  firebase_messaging: 15.2.10
+  # Xcode 27 requires min iOS 15; firebase_core 4.x matches that floor.
+  firebase_core: ^4.15.0
+  firebase_messaging: ^16.7.0
   flutter_local_notifications: ^18.0.1
   
   # device_preview: ^1.2.
@@ -73,11 +73,6 @@ dev_dependencies:
   build_runner: ^2.4.13
   flutter_launcher_icons: ^0.14.3
 
-# Force iOS Maps SDK line that still supports iOS 13 (2.6.0+ requires Maps 8.4 / iOS 14+).
-dependency_overrides:
-  google_maps_flutter_ios: 2.5.2
-  google_maps_flutter_android: 2.5.3
-  google_maps_flutter_platform_interface: 2.4.1
 
 flutter:
 
